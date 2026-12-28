@@ -42,6 +42,7 @@ h1{flex:1;font-size:clamp(19px,6vw,27px);white-space:nowrap}
 #interruttore-voci[aria-checked=true] i{background:var(--cobalto)}
 #interruttore-voci[aria-checked=true] i::after{background:var(--bianco);transform:translateX(22px)}
 #voci{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#voci h3{grid-column:1/-1;margin:6px 0 0;font-size:16px;font-weight:700;line-height:1.2}
 #interruttore-voci~h2:first-of-type{margin-top:8px}
 .voce-orchestra small{display:block;font-size:12px;font-weight:500}
 

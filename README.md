@@ -21,7 +21,7 @@ Gli otto tasti sono otto strumenti. Toccandone uno compare la sua spiga, dove og
 
 La seconda vista ha tutti i 37 strumenti, divisi per sponda del Mediterraneo. Si tocca uno strumento per accenderlo, si ritocca per spegnerlo: entra ed esce sempre a tempo, con una frase sua. Le frasi sono scritte sia in 4/4 sia in 12/8.
 
-In cima c'è una sezione facoltativa, le voci: sei canti da aggiungere ai tamburi, uno per ogni zona.
+In cima c'è una sezione facoltativa, le voci: dodici canti da aggiungere ai tamburi. Sei sono registrazioni dal vivo, sei hanno melodie scritte per questa macchina.
 
 ### Dove suona
 
@@ -36,7 +36,7 @@ HTML, CSS e JavaScript, senza librerie e senza niente da compilare. Il suono pas
 - `js/orchestra.js`: le frasi degli strumenti in Sperimenta
 - `js/suono.js`: il motore audio
 - `js/app.js`: la pagina
-- `strumenti/prepara-voci.py`: come sono state ricavate le voci della cartella `voci`
+- `strumenti/prepara-voci.py` e `strumenti/prepara-voci-vive.py`: come sono state ricavate le voci della cartella `voci`
 - `strumenti/prepara-suoni.py`: come sono stati ricavati i suoni della cartella `suoni`
 
 Per GitHub Pages: Settings > Pages > Deploy from a branch > main, cartella / (root).
@@ -45,7 +45,16 @@ Per GitHub Pages: Settings > Pages > Deploy from a branch > main, cartella / (ro
 
 Partono dalle registrazioni della [Versilian Community Sample Library](https://github.com/sgossner/VCSL), di pubblico dominio (CC0). Darbuka, tamburi a cornice, cajón, battiti di mani, cimbali da dita e campanacci vengono da strumenti di quel tipo. Dove lo strumento esatto non c'era, il suono è ricostruito intonando e sovrapponendo le registrazioni più vicine. Tamburi a frizione, marranzano e bocca del vaso di terracotta sono sintetici.
 
-Le voci sono di cantanti professionisti e vengono dal dataset [VocalSet](https://zenodo.org/records/10200775), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sono modificate: le melodie sono scritte per questa macchina e l'intonazione è stata spostata per cantarle. I nomi dei luoghi indicano la scala a cui si ispirano, non la provenienza di chi canta.
+Voci registrate dal vivo, tagliate e portate in re dove serve:
+
+- Youyou, Algeria: [Slimane27](https://freesound.org/people/Slimane27/sounds/687473/), CC0
+- Grido di festa, da un concerto nel Regno Unito: [Benboncan](https://freesound.org/people/Benboncan/sounds/62876/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Voce turca, «Ervah-ı Ezelden»: [seatabay](https://freesound.org/people/seatabay/sounds/546641/), CC0
+- Ankara, voce e oud di Asim Tokel: [xserra](https://freesound.org/people/xserra/sounds/126098/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Sahara marocchino, coro e tamburi: [kevp888](https://freesound.org/people/kevp888/sounds/515784/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Il Cairo, Youssef El Menialawi: [disco a 78 giri del 1909](https://archive.org/details/78_sahil-guefoun-i_cheikh-youssef-el-menialawi-caire_gbia0299355a), da Internet Archive
+
+Le altre sei voci sono di cantanti professionisti e vengono dal dataset [VocalSet](https://zenodo.org/records/10200775), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sono modificate: le melodie sono scritte per questa macchina e l'intonazione è stata spostata per cantarle. I nomi dei luoghi indicano la scala a cui si ispirano, non la provenienza di chi canta.
 
 I ritmi sono scritti per questa macchina e si ispirano alla tradizione. Non sono trascrizioni.
 
@@ -61,6 +70,6 @@ Le AI mi servono per provare, discutere e costruire.
 
 ## Licenza
 
-Tutti i diritti riservati. Il codice si può leggere su GitHub, ma codice, grafica e ritmi non si possono copiare né riutilizzare senza il mio permesso. Fanno eccezione le registrazioni della Versilian Community Sample Library (CC0), le voci di VocalSet (CC BY 4.0) e i caratteri (OFL), che hanno le licenze dei loro autori.
+Tutti i diritti riservati. Il codice si può leggere su GitHub, ma codice, grafica e ritmi non si possono copiare né riutilizzare senza il mio permesso. Fanno eccezione le registrazioni della Versilian Community Sample Library (CC0), le voci (con le licenze indicate sopra) e i caratteri (OFL), che hanno le licenze dei loro autori.
 
 Un progetto di [Luca Salici](https://www.lucasalici.it/).

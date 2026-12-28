@@ -96,7 +96,7 @@
     (voci || []).forEach((v, i) => {
       if (v.prossimo === undefined) { v.prossimo = g; v.frasi = 0; }
       if (g < v.prossimo) return;
-      fai(v, 'voce.' + v.id + '.' + (v.frasi++ % 2 ? 'b' : 'a'));
+      fai(v, 'voce.' + v.id + '.' + (v.frasi++ % 2 && D.VOCI[v.id].frasi !== 1 ? 'b' : 'a'));
       const o = D.VOCI[v.id].ogni; v.prossimo = g + o; if (o === 4) while (v.prossimo % 4 !== (i % 2) * 2) v.prossimo++;
     });
   }
@@ -198,5 +198,5 @@
     }
   };
   D.totale = totale;
-  D.frasiDi = (voci) => (voci || []).flatMap((v) => ['voce.' + v.id + '.a', 'voce.' + v.id + '.b']);
+  D.frasiDi = (voci) => (voci || []).flatMap((v) => ['voce.' + v.id + '.a', 'voce.' + v.id + '.b'].filter((s) => D.SUONI[s]));
 })();

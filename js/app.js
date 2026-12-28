@@ -250,7 +250,10 @@
   }
   // Le voci: una sezione facoltativa, chiusa finché non la si accende.
   let conVoci = false;
+  $('voci').append(crea('h3', '', 'Registrate dal vivo'));
+  let scritte = false;
   for (const id in D.VOCI) {
+    if (!D.VOCI[id].vivo && !scritte) { scritte = true; $('voci').append(crea('h3', '', 'Melodie scritte per Durum Machine')); }
     const b = crea('button', 'voce-orchestra'), v = D.VOCI[id], n = crea('b', '', v.nome); b.type = 'button';
     n.append(crea('small', '', v.cosa)); b.innerHTML = v.disegno; b.append(n); b.setAttribute('aria-label', 'Canto, ' + v.nome + ', ' + v.cosa); b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => tocca(id)); voci[id] = b; $('voci').append(b);
