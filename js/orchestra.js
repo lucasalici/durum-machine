@@ -73,10 +73,18 @@
     maghreb: { nome: 'Maghreb', cosa: 'un coro', ogni: 2, vol: .56, disegno: gruppo([32, 12, 9.5, R], [13, 18, 9.5, O], [51, 18, 9.5, W], [22, 36, 9.5, W], [42, 36, 9.5, O]) }
   };
   for (const id in D.VOCI) for (const f of D.VOCI[id].frasi === 1 ? ['a'] : ['a', 'b']) D.SUONI['voce.' + id + '.' + f] = { id, nome: D.VOCI[id].nome, colpo: f, ruolo: 'voce', vol: D.VOCI[id].vol, voce: true };
+  // I bordoni: note tenute, sotto a tutto il resto. Ogni canna: [frequenza, forza]. Re come le voci e il marranzano.
+  D.BORDONI = {
+    zampogna: { nome: 'Zampogna', cosa: 'una nota tenuta', vol: .62, canne: [[73.5, .7], [146.75, 1], [220.25, .5]],
+      disegno: '<svg viewBox="0 0 64 48" aria-hidden="true" focusable="false">' +
+        `<path d="M20 25L6 44M25 28L16 46M30 28L28 46" fill="none" stroke="${B}" stroke-width="4.5" stroke-linecap="round"/>` +
+        `<path d="M17 20C18 8 34 4 46 9C58 14 58 28 47 31C35 34 17 33 17 20Z" fill="${O}" stroke="${B}" stroke-width="3" stroke-linejoin="round"/>` +
+        `<path d="M44 9L52 2" fill="none" stroke="${R}" stroke-width="4" stroke-linecap="round"/><path d="M26 15Q36 10 46 16" fill="none" stroke="${R}" stroke-width="2.6" stroke-linecap="round"/></svg>` }
+  };
   // Dagli strumenti accesi alle tracce da suonare. Più sono, più ognuno sta indietro: la somma resta pulita.
   D.tracceDi = (accesi, metro) => {
     const t = [];
-    for (const id of accesi) { if (D.VOCI[id]) continue; const f = D.FRASI[id][metro === 4 ? 0 : 1]; for (const k in f) t.push({ s: id + '.' + k, k: id + '.' + k, id, p: [...f[k]].map((x) => '.oxX'.indexOf(x)), muto: false }); }
+    for (const id of accesi) { if (D.VOCI[id] || D.BORDONI[id]) continue; const f = D.FRASI[id][metro === 4 ? 0 : 1]; for (const k in f) t.push({ s: id + '.' + k, k: id + '.' + k, id, p: [...f[k]].map((x) => '.oxX'.indexOf(x)), muto: false }); }
     const v = Math.min(1, 3 / Math.sqrt(t.length || 1));
     t.forEach((x) => { x.v = v; });
     return t;

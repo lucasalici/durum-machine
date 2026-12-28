@@ -23,6 +23,10 @@ La seconda vista ha tutti i 37 strumenti, divisi per sponda del Mediterraneo. Si
 
 In cima c'è una sezione facoltativa, le voci: undici canti da aggiungere ai tamburi. Cinque sono registrazioni dal vivo, sei hanno melodie scritte per questa macchina.
 
+Sotto le voci c'è un bordone di zampogna: un re tenuto, che lega voci e tamburi.
+
+I colpi non sono mai identici: forza, intonazione e tempo cambiano di poco a ogni giro. Gli strumenti sono distribuiti tra sinistra e destra, con i bassi al centro. Ogni quattro giri un tamburo fa una breve variazione, che si può spegnere in Tempo.
+
 ### Dove suona
 
 Su iPhone si sente anche con la levetta su muto. Sulle TV si usa con le frecce del telecomando e il suono è alleggerito; la modalità TV si forza con `?tv=1`.
@@ -43,7 +47,7 @@ Per GitHub Pages: Settings > Pages > Deploy from a branch > main, cartella / (ro
 
 ## I suoni
 
-Partono dalle registrazioni della [Versilian Community Sample Library](https://github.com/sgossner/VCSL), di pubblico dominio (CC0). Darbuka, tamburi a cornice, cajón, battiti di mani, cimbali da dita e campanacci vengono da strumenti di quel tipo. Dove lo strumento esatto non c'era, il suono è ricostruito intonando e sovrapponendo le registrazioni più vicine. Tamburi a frizione, marranzano e bocca del vaso di terracotta sono sintetici.
+Partono dalle registrazioni della [Versilian Community Sample Library](https://github.com/sgossner/VCSL), di pubblico dominio (CC0). Darbuka, tamburi a cornice, cajón, battiti di mani, cimbali da dita e campanacci vengono da strumenti di quel tipo. Dove lo strumento esatto non c'era, il suono è ricostruito intonando e sovrapponendo le registrazioni più vicine. Tamburi a frizione, marranzano, bocca del vaso di terracotta e bordone di zampogna sono sintetici.
 
 Voci registrate dal vivo, tagliate e portate in re dove serve:
 

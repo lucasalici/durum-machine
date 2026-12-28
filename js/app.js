@@ -7,7 +7,8 @@
   const nomeColpo = (s) => D.SUONI[s].nome + (D.SUONI[s].unico ? '' : ', ' + D.SUONI[s].colpo);
   let scelta = 0, rec = false, vista = 'componi';
   // L'orchestra di Sperimenta: ha tempo, swing ed eco suoi, e gli strumenti accesi.
-  const orchestra = { metro: 4, accesi: [], bpm: 104, swing: 0, eco: .25, spb: 4, gruppi: D.METRI[4].gruppi, tracce: [], voci: [] };
+  const orchestra = { metro: 4, accesi: [], bpm: 104, swing: 0, eco: .25, spb: 4, gruppi: D.METRI[4].gruppi, tracce: [], voci: [], bordoni: [] };
+  D.varia = true; try { D.varia = localStorage.getItem('durum:varia') !== 'no'; } catch (e) { /* niente memoria */ }
   D.inScena = () => vista === 'sperimenta' ? orchestra : D.stato;
 
   /* ---------- Lo stato ---------- */
@@ -33,7 +34,7 @@
     try {
       const a = decodeURIComponent(testo).split('~'), num = (x, max, min) => { const v = Number(x); if (!(v >= (min || 0) && v <= max)) throw 0; return v; };
       if (a[0] !== '2' || a.length !== 6 || !D.ha(D.METRI, a[1])) return false;
-      const accesi = [...new Set(a[5] ? a[5].split('_') : [])].filter((id) => D.ha(D.FRASI, id) || D.ha(D.VOCI, id));      // chi non c'è più si salta
+      const accesi = [...new Set(a[5] ? a[5].split('_') : [])].filter((id) => D.ha(D.FRASI, id) || D.ha(D.VOCI, id) || D.ha(D.BORDONI, id));      // chi non c'è più si salta
       Object.assign(orchestra, { bpm: Math.round(num(a[2], 180, 50)), swing: num(a[3], 20) / 20, eco: num(a[4], 20) / 20, metro: +a[1], accesi });
       rifaiOrchestra(); return true;
     } catch (e) { return false; }
@@ -207,6 +208,7 @@
     if (celle[ultimo]) celle[ultimo].classList.remove('ora'); ultimo = -1; registra(false);
     if (blocco) { blocco.release().catch(() => {}); blocco = null; }
   }
+  D.staRegistrando = () => rec;                     // mentre si registra la macchina non aggiunge niente
   function registra(si) { rec = si; $('rec').setAttribute('aria-pressed', si); }
   $('suona').addEventListener('click', suona);
   $('rec').addEventListener('click', () => { registra(!rec); if (rec) { avvisa('Suona i tasti: i colpi entrano nella spiga.'); if (!S.attivo()) suona(); } });
@@ -247,6 +249,14 @@
       voci[id] = b; $('orchestra').append(b);
     }
   }
+  // Il bordone sta subito sotto le voci, prima dei tamburi.
+  const primaSponda = $('orchestra').querySelector('h2');
+  $('orchestra').insertBefore(crea('h2', '', 'Bordone'), primaSponda);
+  for (const id in D.BORDONI) {
+    const b = crea('button', 'voce-orchestra'), v = D.BORDONI[id], n = crea('b', '', v.nome); b.type = 'button';
+    n.append(crea('small', '', v.cosa)); b.innerHTML = v.disegno; b.append(n); b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => tocca(id)); voci[id] = b; $('orchestra').insertBefore(b, primaSponda);
+  }
   // Le voci: una sezione facoltativa, chiusa finché non la si accende.
   let conVoci = false;
   $('voci').append(crea('h3', '', 'Registrate dal vivo'));
@@ -269,6 +279,7 @@
   function rifaiOrchestra() {
     const m = D.METRI[orchestra.metro];
     orchestra.spb = m.spb; orchestra.gruppi = m.gruppi; orchestra.tracce = D.tracceDi(orchestra.accesi, orchestra.metro);
+    orchestra.bordoni = orchestra.accesi.filter((id) => D.BORDONI[id]);
     orchestra.voci = orchestra.accesi.filter((id) => D.VOCI[id]).map((id) => orchestra.voci.find((v) => v.id === id) || { id });
     if (orchestra.voci.length && !conVoci) mostraVoci(true);
     for (const id in voci) voci[id].setAttribute('aria-pressed', orchestra.accesi.includes(id));
@@ -292,7 +303,7 @@
     const ruoli = [['tammorra', 'cajon', 'davul', 'darbuka', 'mazhar', 'bendir', 'derbouka', 'tbal', 'tar', 'grancassa', 'botte', 'daf', 'pandero', 'toubeleki', 'udu'],
       ['tamburello', 'marranzano', 'putipu', 'cupacupa', 'zambomba', 'palmas', 'taconeo', 'tamboril', 'riqq', 'def', 'tarija', 'naqqara', 'triccheballacche'],
       ['scetavajasse', 'cucchiai', 'campanacci', 'setaccio', 'nacchere', 'pandereta', 'zill', 'qraqeb', 'cuica']];
-    cambiaOrchestra(ruoli.flatMap((r) => { const a = r.slice(), i = a.splice(Math.floor(Math.random() * a.length), 1)[0]; return [i, a[Math.floor(Math.random() * a.length)]]; }).concat(orchestra.voci.map((v) => v.id)), 'Sei strumenti a caso');
+    cambiaOrchestra(ruoli.flatMap((r) => { const a = r.slice(), i = a.splice(Math.floor(Math.random() * a.length), 1)[0]; return [i, a[Math.floor(Math.random() * a.length)]]; }).concat(orchestra.voci.map((v) => v.id), orchestra.bordoni), 'Sei strumenti a caso');
     if (!S.attivo()) suona();
   }
   $('metro').addEventListener('click', () => { orchestra.metro = orchestra.metro === 4 ? 3 : 4; rifaiOrchestra(); mostraTempo(); S.riallinea(); ricorda(); });
@@ -319,6 +330,9 @@
   $('r-bpm').addEventListener('input', (e) => { D.inScena().bpm = +e.target.value; mostraTempo(); ricorda(); });
   $('r-swing').addEventListener('input', (e) => { D.inScena().swing = +e.target.value; mostraTempo(); ricorda(); });
   $('r-eco').addEventListener('input', (e) => { D.inScena().eco = +e.target.value; S.eco(D.inScena().eco); mostraTempo(); ricorda(); });
+
+  $('varia').checked = D.varia;
+  $('varia').addEventListener('change', (e) => { D.varia = e.target.checked; fileDi = ''; try { localStorage.setItem('durum:varia', D.varia ? 'si' : 'no'); } catch (x) { /* vale fino alla chiusura */ } });
 
   /* ---------- I fogli ---------- */
   document.querySelectorAll('dialog').forEach((d) => {
@@ -441,6 +455,6 @@
   if (D.TV) $('suona').focus();
   window.addEventListener('hashchange', () => { const s = dalLink(); if (s === true) mostraVista('sperimenta'); else if (s) { const prima = D.stato; mostraVista('componi'); D.stato = s; scelta = 0; mostraTutto(); avvisa('Ritmo aperto dal link', prima); } });
   // Con calma si scaricano anche gli altri strumenti, così sono pronti quando servono.
-  S.precarica(suoni()).then(() => setTimeout(() => S.precarica(Object.keys(D.SUONI).filter((s) => !D.SUONI[s].voce)), 800));
+  S.precarica(suoni()).then(() => setTimeout(() => { S.precarica(Object.keys(D.SUONI).filter((s) => !D.SUONI[s].voce)); S.accorda(); }, 800));
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

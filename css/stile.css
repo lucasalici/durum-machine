@@ -136,6 +136,8 @@ h2{font-size:21px}
 .colpi button[aria-pressed=true]{background:var(--cobalto);color:var(--bianco)}
 .cursore{display:grid;grid-template-columns:1fr auto;font-weight:700;margin-bottom:12px}
 .cursore input{grid-column:1/-1}
+.spunta{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:700}
+.spunta input{width:26px;height:26px;flex:none;accent-color:var(--cobalto)}
 .grande{width:100%;min-height:54px;border-radius:27px;background:var(--cobalto);color:var(--bianco);font-weight:700;font-size:18px;margin-bottom:10px;border:2.5px solid var(--cobalto)}
 .grande.vuoto{background:none;color:var(--cobalto)}
 .grande:disabled{opacity:.5}
