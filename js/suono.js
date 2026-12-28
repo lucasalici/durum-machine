@@ -39,7 +39,7 @@
   }
 
   // La catena finale: colpo secco + eco della piazza, poi un compressore che tiene insieme tutto.
-  function catena(c, stato) {
+  function catena(c, stato, casse) {
     const somma = c.createGain(), eco = c.createGain(), sala = c.createConvolver(), taglio = c.createBiquadFilter(), comp = c.createDynamicsCompressor(), fine = c.createGain(), morbido = c.createWaveShaper();
     const n = Math.floor(c.sampleRate * (TV ? .7 : 1.7)), canali = TV ? 1 : 2, ir = c.createBuffer(canali, n, c.sampleRate);
     let seme = 11; const caso = () => (seme = (seme * 16807) % 2147483647) / 1073741823.5 - 1;
@@ -52,7 +52,7 @@
     eco.gain.value = stato.eco * .5; fine.gain.value = .72;
     // Sopra una certa soglia l'onda si piega invece di spezzarsi.
     morbido.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1, a = Math.abs(x); return Math.sign(x) * (a < .6 ? a : .6 + .36 * Math.tanh((a - .6) / .36)); });
-    somma.connect(comp); somma.connect(eco); eco.connect(taglio); taglio.connect(sala); sala.connect(comp); comp.connect(fine); fine.connect(morbido); morbido.connect(c.destination);
+    somma.connect(comp); somma.connect(eco); eco.connect(taglio); taglio.connect(sala); sala.connect(comp); comp.connect(fine); fine.connect(morbido); morbido.connect(casse || c.destination);
     return { somma, eco };
   }
 
@@ -75,6 +75,21 @@
   const totale = (st) => st.gruppi.reduce((a, b) => a + b, 0);
   const durata = (st) => 60 / st.bpm / st.spb;
   const ritardo = (st, i) => st.spb === 4 && i % 2 ? durata(st) * st.swing * .66 : 0;
+  let altraStrada = false, lettoreCasse = null;
+  try { altraStrada = localStorage.getItem('durum:strada') === 'lettore'; } catch (e) { /* niente memoria */ }
+  function apri() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: TV ? 'playback' : 'interactive' });
+    let casse = null;
+    if (altraStrada && ctx.createMediaStreamDestination) {
+      casse = ctx.createMediaStreamDestination();
+      lettoreCasse = lettoreCasse || document.createElement('audio'); lettoreCasse.srcObject = casse.stream;
+      const p = lettoreCasse.play(); if (p) p.catch(() => {});
+    }
+    uscita = catena(ctx, D.inScena(), casse);
+  }
+  // Una telefonata, un'altra app o il risparmio energetico possono sospendere l'audio: ogni tocco lo riprende.
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach((e) => document.addEventListener(e, () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); }, { capture: true, passive: true }));
+
   // Chi canta in questo giro: la prima frase arriva subito, le successive si alternano con quelle delle altre voci.
   let giroN = 0;
   function vociDelGiro(voci, g, fai) {
@@ -105,13 +120,31 @@
     // Va chiamato da un tocco: i telefoni non fanno partire l'audio da soli.
     async sveglia() {
       comeMusica();
-      if (!ctx) {
-        ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: TV ? 'playback' : 'interactive' });
-        uscita = catena(ctx, D.inScena());
-      }
+      // Con il dito il permesso arriva quando lo si solleva, non quando si appoggia: su Android un audio aperto prima può restare muto.
+      const permesso = navigator.userActivation;
+      if (!ctx && permesso && !permesso.isActive) await new Promise((r) => {
+        const via = () => { ['pointerup', 'touchend', 'click', 'keydown'].forEach((e) => document.removeEventListener(e, via, true)); r(); };
+        ['pointerup', 'touchend', 'click', 'keydown'].forEach((e) => document.addEventListener(e, via, true));
+      });
+      if (!ctx) apri();
       if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 600))]);
       if (silenzio) await Promise.race([musica, new Promise((r) => setTimeout(r, 400))]);     // il muto taglierebbe i primi colpi
     },
+    // L'orologio dell'audio va avanti davvero? Se è fermo si butta tutto e si riapre, dentro il tocco che lo chiede.
+    async controlla() {
+      if (!ctx) return false;
+      const prima = ctx.currentTime;
+      for (let i = 0; i < 25; i++) { await new Promise((r) => setTimeout(r, 20)); if (ctx.currentTime > prima) return true; }      // di solito basta il primo
+      return false;
+    },
+    async riapri() {
+      const c = ctx; ctx = uscita = null; for (const k in ultime) delete ultime[k];
+      try { if (c) await Promise.race([c.close(), new Promise((r) => setTimeout(r, 300))]); } catch (e) { /* era già chiuso */ }
+      await this.sveglia();
+    },
+    // Due strade verso le casse: quella diretta e quella che passa da un lettore, come fa un video.
+    async strada(quale) { altraStrada = quale === 'lettore'; try { localStorage.setItem('durum:strada', altraStrada ? 'lettore' : 'diretta'); } catch (e) { /* senza memoria vale fino alla chiusura */ } await this.riapri(); },
+    scheda: () => ctx ? ctx.state + ', ' + ctx.sampleRate + ' Hz, ' + (altraStrada ? 'lettore' : 'diretta') + (TV ? ', TV' : '') : 'non aperto',
     precarica(lista) { return Promise.allSettled(lista.map(decodifica)); },
     async prepara(lista) {
       const esiti = await Promise.allSettled([...new Set(lista)].map(decodifica));
@@ -119,7 +152,7 @@
     },
     async tocca(suono, vol, chiave, forza) {
       const pronto = this.sveglia();                 // la richiesta parte subito, dentro il tocco
-      if (!(pronti[suono] && pronti[suono].b) || ctx.state !== 'running') { await pronto; try { await decodifica(suono); } catch (e) { return false; } }
+      if (!(pronti[suono] && pronti[suono].b) || !ctx || ctx.state !== 'running') { await pronto; try { await decodifica(suono); } catch (e) { return false; } }
       colpisci(ctx, uscita.somma, suono, ctx.currentTime, forza || 3, vol, chiave, ultime);
       return true;
     },

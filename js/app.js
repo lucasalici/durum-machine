@@ -196,6 +196,7 @@
       await S.sveglia();
       const ok = await S.prepara(suoni());
       if (!ok) avvisa('Alcuni suoni non si caricano. Controlla la connessione.');
+      if (!await S.controlla()) await S.riapri();      // su qualche Android il primo avvio resta fermo
       S.parti();
       document.body.classList.add('gira'); $('suona').setAttribute('aria-label', 'Ferma');
       if (!giro) giro = requestAnimationFrame(fotogramma);
@@ -360,6 +361,19 @@
   $('tempo').addEventListener('click', () => $('d-tempo').showModal());
   $('info').addEventListener('click', () => { $('d-info').showModal(); $('d-info').querySelector('.corpo').scrollTop = 0; });
   $('condividi').addEventListener('click', () => $('d-condividi').showModal());
+
+  /* ---------- La prova del suono ---------- */
+  async function provaSuono(strada) {
+    ferma(); $('nota-prova').textContent = 'Senti tre colpi?';
+    try {
+      await S.strada(strada); await S.prepara(['darbuka.dum', 'darbuka.tek']);
+      for (const s of ['darbuka.dum', 'darbuka.tek', 'darbuka.dum']) { S.tocca(s, 1, 'prova'); await new Promise((r) => setTimeout(r, 420)); }
+      const va = await S.controlla();
+      $('nota-prova').textContent = (va ? 'Tre colpi suonati. Se non li hai sentiti prova l’altro modo e controlla il volume dei contenuti multimediali e il Bluetooth.' : 'L’audio del browser è fermo. Chiudi le altre schede e riapri la pagina.') + ' Stato: ' + S.scheda() + '.';
+    } catch (e) { $('nota-prova').textContent = 'Il browser non riesce ad aprire l’audio: ' + e.message + '.'; }
+  }
+  $('prova-diretta').addEventListener('click', () => provaSuono('diretta'));
+  $('prova-lettore').addEventListener('click', () => provaSuono('lettore'));
 
   /* ---------- Il link e il file ---------- */
   const link = () => location.href.split('#')[0] + '#' + testo();

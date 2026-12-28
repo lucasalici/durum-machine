@@ -164,3 +164,4 @@ a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
 .tv .tasto.colpo svg{transform:none}
 @media (max-height:430px){#ritmo{height:46px}#comandi #suona{width:60px;height:60px}#comandi button{min-height:48px}#comandi{grid-template-columns:1fr 1fr 66px 1fr 1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.tasto.colpo svg{transform:none}}
+.prova{margin:0 0 10px}
