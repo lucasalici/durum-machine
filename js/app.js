@@ -101,6 +101,7 @@
   function scrivi(i, f) {
     const t = D.stato.tracce[scelta];
     if (t.p[i] === f) return;
+    impara('spiga');
     t.p[i] = f; chicchi(); miniatura(scelta); ricorda();
     if (f && !S.attivo()) S.tocca(t.s, t.v, scelta, f);
   }
@@ -140,6 +141,7 @@
     $('nome-suono').textContent = nomeColpo(t.s);
     $('volume').value = t.v; $('muto').setAttribute('aria-pressed', t.muto);
     chicchi();
+    if (D.stato) inviti();
   }
   function mostraTempo() {
     const s = D.inScena(), terzine = s.spb !== 4;
@@ -175,6 +177,21 @@
   const accanto = (d) => { const i = D.RITMI.findIndex((r) => r.id === (mira || D.stato.ritmo)), n = D.RITMI.length; caricaRitmo(D.RITMI[(i + d + n) % n]); };
   $('prima').addEventListener('click', () => accanto(-1)); $('dopo').addEventListener('click', () => accanto(1));
 
+  /* ---------- Il primo uso: un invito sul pulsante rosso, poi uno sulla spiga ---------- */
+  const fatto = { suona: true, spiga: true };      // chi conosce già l'app non li vede
+  function impara(cosa) {
+    if (fatto[cosa]) return;
+    fatto[cosa] = true; try { localStorage.setItem(CHIAVE + ':inviti', ['suona', 'spiga'].filter((k) => fatto[k]).join(' ')); } catch (e) { /* vale fino alla chiusura */ }
+    inviti();
+  }
+  function inviti() {
+    const qui = vista === 'componi';
+    $('invito-suona').hidden = !qui || fatto.suona;
+    $('invito-spiga').hidden = !qui || !fatto.suona || fatto.spiga;
+    $('invito-spiga').textContent = 'La spiga di ' + D.SUONI[D.stato.tracce[scelta].s].nome + ': tocca un chicco';
+  }
+  $('invito-spiga').addEventListener('click', () => impara('spiga'));
+
   /* ---------- Suona e ferma ---------- */
   let giro = 0, ultimo = -1, blocco = null, avvio = false;
   function fotogramma() {
@@ -197,14 +214,14 @@
       const ok = await S.prepara(suoni());
       if (!ok) avvisa('Alcuni suoni non si caricano. Controlla la connessione.');
       if (!await S.controlla()) await S.riapri();      // su qualche Android il primo avvio resta fermo
-      S.parti();
+      S.parti(); impara('suona');
       document.body.classList.add('gira'); $('suona').setAttribute('aria-label', 'Ferma');
       if (!giro) giro = requestAnimationFrame(fotogramma);
       try { blocco = await navigator.wakeLock.request('screen'); if (!S.attivo()) { blocco.release(); blocco = null; } } catch (e) { blocco = null; }
     } catch (e) { avvisa('Questo browser non riesce a suonare.'); } finally { avvio = false; }
   }
   function ferma() {
-    S.ferma(); for (const id in D.VOCI) voci[id].classList.remove('colpo'); document.body.classList.remove('gira'); $('suona').setAttribute('aria-label', 'Suona');
+    S.ferma(); for (const id in D.VOCI) smetti(id); document.body.classList.remove('gira'); $('suona').setAttribute('aria-label', 'Suona');
     if (celle[ultimo]) celle[ultimo].classList.remove('ora'); ultimo = -1; registra(false);
     if (blocco) { blocco.release().catch(() => {}); blocco = null; }
   }
@@ -232,7 +249,10 @@
     mostraTutto(); avvisa('Stesso ritmo, strumenti nuovi', prima);
   });
   $('svuota').addEventListener('click', () => {
-    if (vista === 'sperimenta') { if (orchestra.accesi.length) cambiaOrchestra([], 'Tutti spenti'); return; }
+    if (vista === 'sperimenta') {
+      const suonava = S.attivo(); if (suonava) ferma();                  // Spegni ferma anche il giro
+      if (orchestra.accesi.length) cambiaOrchestra([], 'Tutti spenti', suonava); return;
+    }
     const prima = copia(D.stato);
     D.stato.tracce.forEach((t) => t.p.fill(0)); mostraTutto(); avvisa('Spighe vuote', prima);
   });
@@ -240,50 +260,69 @@
   /* ---------- Sperimenta: tutti gli strumenti, da accendere e spegnere ---------- */
   const voci = {};
   for (const [sponda, ids] of D.SPONDE) {
-    $('orchestra').append(crea('h2', '', sponda));
+    $('s-tamburi').append(crea('h2', '', sponda));
     for (const id of ids) {
       const b = crea('button', 'voce-orchestra'), n = D.SUONI[id + '.' + Object.keys(D.FRASI[id][0])[0]].nome; b.type = 'button';
       b.innerHTML = D.disegno(id); b.append(crea('b', '', n.replace('eballacche', 'e\u00ADballacche').replace('vajasse', 'va\u00ADjasse')));
       b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', () => tocca(id));
-      voci[id] = b; $('orchestra').append(b);
+      voci[id] = b; $('s-tamburi').append(b);
     }
   }
-  // Bordone e melodie stanno subito sotto le voci, prima dei tamburi.
-  const primaSponda = $('orchestra').querySelector('h2'), eFiato = (id) => D.VOCI[id].fiato;
-  $('orchestra').insertBefore(crea('h2', '', 'Bordone e melodie'), primaSponda);
+  // Tre schede: i tamburi si vedono per primi, melodie e voci hanno la loro.
+  const eFiato = (id) => D.VOCI[id].fiato;
   for (const [id, v] of [...Object.entries(D.BORDONI), ...Object.entries(D.MELODIE), ...Object.entries(D.VOCI).filter(([id]) => eFiato(id))]) {
     const b = crea('button', 'voce-orchestra'), n = crea('b', '', v.nome); b.type = 'button';
     n.append(crea('small', '', v.cosa)); b.innerHTML = v.disegno; b.append(n); b.setAttribute('aria-label', v.nome + ', ' + v.cosa); b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => tocca(id)); voci[id] = b; $('orchestra').insertBefore(b, primaSponda);
+    b.addEventListener('click', () => tocca(id)); voci[id] = b; $('s-melodie').append(b);
   }
-  // Le voci: una sezione facoltativa, chiusa finché non la si accende.
-  let conVoci = false;
-  $('voci').append(crea('h3', '', 'Registrate dal vivo'));
+  $('s-voci').append(crea('h2', '', 'Registrate dal vivo'));
   let scritte = false;
   for (const id in D.VOCI) {
     if (eFiato(id)) continue;
-    if (!D.VOCI[id].vivo && !scritte) { scritte = true; $('voci').append(crea('h3', '', 'Melodie scritte per Durum Machine')); }
+    if (!D.VOCI[id].vivo && !scritte) { scritte = true; $('s-voci').append(crea('h2', '', 'Melodie scritte per Durum Machine')); }
     const b = crea('button', 'voce-orchestra'), v = D.VOCI[id], n = crea('b', '', v.nome); b.type = 'button';
     n.append(crea('small', '', v.cosa)); b.innerHTML = v.disegno; b.append(n); b.setAttribute('aria-label', 'Canto, ' + v.nome + ', ' + v.cosa); b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => tocca(id)); voci[id] = b; $('voci').append(b);
+    b.addEventListener('click', () => tocca(id)); voci[id] = b; $('s-voci').append(b);
   }
-  function mostraVoci(si) { conVoci = si; $('voci').hidden = !si; $('interruttore-voci').setAttribute('aria-checked', si); }
-  $('interruttore-voci').addEventListener('click', () => {
-    mostraVoci(!conVoci);
-    if (!conVoci) { orchestra.voci.forEach((v) => { if (!eFiato(v.id)) S.zitta(v.id); }); orchestra.accesi = orchestra.accesi.filter((id) => !D.VOCI[id] || eFiato(id)); rifaiOrchestra(); }
-    else S.precarica(D.frasiDi(Object.keys(D.VOCI).map((id) => ({ id }))));
-    ricorda();
-  });
-  D.suVoce = (id, tra, dura) => setTimeout(() => { const b = voci[id]; if (!S.attivo() || !orchestra.accesi.includes(id)) return; b.classList.add('colpo'); clearTimeout(b.spegni); b.spegni = setTimeout(() => b.classList.remove('colpo'), dura * 1000); }, tra * 1000);
-  function lampoOrchestra(id) { const b = voci[id]; b.classList.add('colpo'); clearTimeout(b.spegni); b.spegni = setTimeout(() => b.classList.remove('colpo'), 100); }
+  const schede = [...$('schede').children];
+  schede.forEach((b) => b.addEventListener('click', () => {
+    const quale = b.dataset.scheda;
+    schede.forEach((x) => { x.setAttribute('aria-pressed', x === b); $('s-' + x.dataset.scheda).hidden = x !== b; });
+    $('orchestra').scrollTop = 0;
+    if (quale === 'voci') S.precarica(D.frasiDi(Object.keys(D.VOCI).map((id) => ({ id }))));
+  }));
+  D.suVoce = (id, tra, dura) => setTimeout(() => { if (S.attivo() && orchestra.accesi.includes(id)) lampeggia(id, dura * 1000); }, tra * 1000);
+  // Gli accesi stanno in una striscia sopra i comandi: si vedono sempre, e un tocco li spegne.
+  const strisce = {}, nomeDi = (id) => (D.VOCI[id] || D.BORDONI[id] || D.MELODIE[id] || D.SUONI[id + '.' + Object.keys(D.FRASI[id][0])[0]]).nome;
+  const disegnoDi = (id) => (D.VOCI[id] || D.BORDONI[id] || D.MELODIE[id] || {}).disegno || D.disegno(id);
+  function striscia(id) {
+    if (strisce[id]) return strisce[id];
+    const b = crea('button', 'acceso'), n = nomeDi(id); b.type = 'button';
+    b.innerHTML = disegnoDi(id); b.append(crea('b', '', n.replace('eballacche', 'e\u00ADballacche').replace('vajasse', 'va\u00ADjasse').replace('rabbasso', 'rab\u00ADbasso')), crea('i', '', '×'));
+    b.setAttribute('aria-label', 'Spegni ' + n);
+    b.addEventListener('click', () => {
+      const i = orchestra.accesi.indexOf(id), tastiera = b.matches(':focus-visible'); tocca(id);
+      if (tastiera) (strisce[orchestra.accesi[Math.min(i, orchestra.accesi.length - 1)]] || $('suona')).focus();
+    });
+    return (strisce[id] = b);
+  }
+  function mostraAccesi() {
+    const box = $('accesi'), vuoto = !orchestra.accesi.length;
+    for (const id in strisce) if (!orchestra.accesi.includes(id)) { strisce[id].remove(); strisce[id].classList.remove('colpo'); }
+    orchestra.accesi.forEach((id, i) => { const b = striscia(id); if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null); });
+    box.hidden = vista !== 'sperimenta' || vuoto;
+  }
+  function lampeggia(id, ms) { for (const b of [voci[id], strisce[id]]) if (b) { b.classList.add('colpo'); clearTimeout(b.spegni); b.spegni = setTimeout(() => b.classList.remove('colpo'), ms); } }
+  const smetti = (id) => { for (const b of [voci[id], strisce[id]]) if (b) b.classList.remove('colpo'); };
+  function lampoOrchestra(id) { lampeggia(id, 100); }
   function rifaiOrchestra() {
     const m = D.METRI[orchestra.metro];
     orchestra.spb = m.spb; orchestra.gruppi = m.gruppi; orchestra.tracce = D.tracceDi(orchestra.accesi, orchestra.metro);
     orchestra.bordoni = orchestra.accesi.filter((id) => D.BORDONI[id]);
     orchestra.voci = orchestra.accesi.filter((id) => D.VOCI[id]).map((id) => orchestra.voci.find((v) => v.id === id) || { id });
-    if (orchestra.voci.some((v) => !eFiato(v.id)) && !conVoci) mostraVoci(true);
     for (const id in voci) voci[id].setAttribute('aria-pressed', orchestra.accesi.includes(id));
+    mostraAccesi();
     $('nome-metro').textContent = m.nome;
   }
   // Il primo strumento fa partire il giro, gli altri entrano al passo giusto. Con tutti spenti il giro continua in silenzio.
@@ -291,13 +330,13 @@
     const acceso = orchestra.accesi.includes(id);
     orchestra.accesi = acceso ? orchestra.accesi.filter((x) => x !== id) : orchestra.accesi.concat(id);
     rifaiOrchestra(); ricorda();
-    if (acceso) { if (D.VOCI[id]) { S.zitta(id); voci[id].classList.remove('colpo'); } return; }
+    if (acceso) { if (D.VOCI[id]) { S.zitta(id); smetti(id); } return; }
     if (!S.attivo()) return suona();
     if (!await S.prepara(D.VOCI[id] ? D.frasiDi([{ id }]) : orchestra.tracce.filter((t) => t.id === id).map((t) => t.s))) avvisa('Il suono non si carica. Controlla la connessione.');
   }
-  function cambiaOrchestra(accesi, avviso) {
-    const prima = orchestra.accesi, metti = (x) => { orchestra.voci.forEach((v) => { if (!x.includes(v.id)) { S.zitta(v.id); voci[v.id].classList.remove('colpo'); } }); orchestra.accesi = x; rifaiOrchestra(); ricorda(); if (S.attivo()) S.prepara(suoni()); };
-    metti(accesi); avvisa(avviso, prima.length ? () => metti(prima) : null);
+  function cambiaOrchestra(accesi, avviso, riparti) {
+    const prima = orchestra.accesi, metti = (x) => { orchestra.voci.forEach((v) => { if (!x.includes(v.id)) { S.zitta(v.id); smetti(v.id); } }); orchestra.accesi = x; rifaiOrchestra(); ricorda(); if (S.attivo()) S.prepara(suoni()); };
+    metti(accesi); avvisa(avviso, prima.length ? () => { metti(prima); if (riparti && !S.attivo()) suona(); } : null);
   }
   // Un gruppo che sta in piedi: due tamburi bassi, due medi, due tra legni e ferri.
   function mescolaOrchestra() {
@@ -308,19 +347,26 @@
     if (!S.attivo()) suona();
   }
   $('metro').addEventListener('click', () => { orchestra.metro = orchestra.metro === 4 ? 3 : 4; rifaiOrchestra(); mostraTempo(); S.riallinea(); ricorda(); });
+  // La prima volta in Sperimenta si trovano tre strumenti già accesi: se il giro suona, non si spegne.
+  const PRIMI = ['tammorra', 'darbuka', 'palmas'];
+  let visitata = false; try { visitata = !!localStorage.getItem(CHIAVE + ':visitata'); } catch (e) { /* niente memoria */ }
+  function segnaVisita() { visitata = true; try { localStorage.setItem(CHIAVE + ':visitata', '1'); } catch (e) { /* vale fino alla chiusura */ } }
   async function mostraVista(v) {
+    if (v === 'sperimenta' && !visitata) { segnaVisita(); if (!orchestra.accesi.length) { orchestra.accesi = PRIMI.slice(); rifaiOrchestra(); } }
     if (v === 'sperimenta' && S.attivo() && !orchestra.accesi.length) ferma();
     if (v !== vista && S.attivo()) { registra(false); await S.prepara((v === 'sperimenta' ? orchestra : D.stato).tracce.map((t) => t.s).concat(v === 'sperimenta' ? D.frasiDi(orchestra.voci) : [])); }
     const altra = v !== vista; vista = v;
-    if (altra && v === 'componi') orchestra.voci.forEach((x) => { S.zitta(x.id); x.prossimo = undefined; voci[x.id].classList.remove('colpo'); });
+    if (altra && v === 'componi') orchestra.voci.forEach((x) => { S.zitta(x.id); x.prossimo = undefined; smetti(x.id); });
     const s = v === 'sperimenta';
     document.body.classList.toggle('sperimenta', s);
     for (const id of ['ritmo', 'tasti', 'banco', 'rec']) $(id).hidden = s;
-    $('orchestra').hidden = $('metro').hidden = !s;
+    $('sala').hidden = $('metro').hidden = !s;
+    mostraAccesi();
     $('nome-svuota').textContent = s ? 'Spegni' : 'Svuota';
+    $('nome-mescola').textContent = s ? 'Sorprendimi' : 'Mescola';
     $('v-componi').setAttribute('aria-pressed', !s); $('v-sperimenta').setAttribute('aria-pressed', s);
     if (altra) { $('avviso').hidden = true; celle.forEach((c) => c.classList.remove('ora')); ultimo = -1; if (S.attivo()) S.daCapo(); }
-    S.eco(D.inScena().eco); mostraTempo(); ricorda();
+    S.eco(D.inScena().eco); inviti(); mostraTempo(); ricorda();
   }
   $('v-componi').addEventListener('click', () => mostraVista('componi'));
   $('v-sperimenta').addEventListener('click', () => mostraVista('sperimenta'));
@@ -448,13 +494,15 @@
   function dalLink() { const h = location.hash.slice(1), s = h && (daTesto(h) || orchestraDaTesto(h)); if (s) { history.replaceState(null, '', location.pathname + location.search); } return s; }
   let memoria = null, laVista = 'componi'; try { memoria = localStorage.getItem(CHIAVE); orchestraDaTesto(localStorage.getItem(CHIAVE + ':orchestra') || ''); laVista = localStorage.getItem(CHIAVE + ':vista') === 'sperimenta' ? 'sperimenta' : 'componi'; } catch (e) { /* niente memoria */ }
   toccato = inTesto(daRitmo(D.RITMI[0]));
+  try { const g = localStorage.getItem(CHIAVE + ':inviti'); if (g !== null || !memoria) { for (const k in fatto) fatto[k] = (g || '').includes(k); if (g === null) localStorage.setItem(CHIAVE + ':inviti', ''); } } catch (e) { for (const k in fatto) fatto[k] = false; }
   rifaiOrchestra();
   const arrivo = dalLink();
   if (arrivo) laVista = arrivo === true ? 'sperimenta' : 'componi';
   D.stato = (arrivo !== true && arrivo) || (memoria && daTesto(memoria)) || daRitmo(D.RITMI[0]);
+  if (laVista === 'sperimenta') segnaVisita();
   mostraTutto(); mostraVista(laVista);
   if (D.TV) $('suona').focus();
-  window.addEventListener('hashchange', () => { const s = dalLink(); if (s === true) mostraVista('sperimenta'); else if (s) { const prima = D.stato; mostraVista('componi'); D.stato = s; scelta = 0; mostraTutto(); avvisa('Ritmo aperto dal link', prima); } });
+  window.addEventListener('hashchange', () => { const s = dalLink(); if (s === true) { segnaVisita(); mostraVista('sperimenta'); } else if (s) { const prima = D.stato; mostraVista('componi'); D.stato = s; scelta = 0; mostraTutto(); avvisa('Ritmo aperto dal link', prima); } });
   // Con calma si scaricano anche gli altri strumenti, così sono pronti quando servono.
   S.precarica(suoni()).then(() => setTimeout(() => { S.precarica(Object.keys(D.SUONI).filter((s) => !D.SUONI[s].voce)); S.accorda(); }, 800));
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
