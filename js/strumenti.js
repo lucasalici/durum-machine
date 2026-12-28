@@ -5,6 +5,18 @@
 (function () {
   'use strict';
   const D = window.Durum = window.Durum || {};
+  // Le TV hanno processori lenti, browser vecchi e un telecomando: meno riverbero, più anticipo, frecce per muoversi.
+  // Si forza con ?tv=1 nell'indirizzo, si spegne con ?tv=0.
+  D.TV = (function () {
+    if (/[?&]tv=0/.test(location.search)) return false;
+    if (/[?&]tv=1/.test(location.search)) return true;
+    if (/Android ?TV|GoogleTV|Google TV|SmartTV|SMART-TV|HbbTV|BRAVIA|AFT[A-Z]|Tizen|Web0S|CrKey|TV Bro/i.test(navigator.userAgent)) return true;
+    return /Android/i.test(navigator.userAgent) && !!window.matchMedia && !matchMedia('(any-pointer: coarse)').matches;
+  })();
+  // Quello che manca ai browser delle TV di qualche anno fa.
+  if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function () { while (this.firstChild) this.removeChild(this.firstChild); this.append.apply(this, arguments); };
+  if (!Promise.allSettled) Promise.allSettled = (l) => Promise.all(l.map((p) => Promise.resolve(p).then((value) => ({ status: 'fulfilled', value }), (reason) => ({ status: 'rejected', reason }))));
+  D.ha = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const B = '#17308C', R = '#D93A1E', O = '#F6B81A', W = '#FFFDF6', S = '#C98A0B';
 
   /* I disegni, tutti in un riquadro di 64 x 48 */

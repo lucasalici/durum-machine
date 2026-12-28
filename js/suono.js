@@ -4,11 +4,28 @@
 (function () {
   'use strict';
   const D = window.Durum;
+  const TV = D.TV, ANTICIPO = TV ? .4 : .13, OGNI = TV ? 90 : 28;
+  /* iPhone con la levetta su muto: Safari zittisce i suoni fatti dalla pagina, ma non la musica.
+     1) dichiariamo la pagina come riproduttore (iOS recenti); 2) teniamo in riproduzione una traccia di silenzio, che vale anche per i precedenti. */
+  const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let silenzio = null, musica = Promise.resolve();
+  if (iOS) {
+    const n = 44100, v = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n, true);
+    silenzio = document.createElement('audio'); silenzio.src = URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+    silenzio.loop = true; silenzio.preload = 'auto'; silenzio.setAttribute('playsinline', ''); silenzio.disableRemotePlayback = true;
+  }
+  function comeMusica() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* non tutti i browser lo permettono */ }
+    if (silenzio && silenzio.paused) { const p = silenzio.play(); if (p) musica = p.catch(() => {}); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && silenzio) silenzio.pause(); });
   const FORZE = [0, .42, .74, 1];
   const grezzi = {}, pronti = {};          // mp3 scaricati e colpi decodificati
   let ctx = null, uscita = null, lettore = null;
 
-  const scarica = (s) => grezzi[s] || (grezzi[s] = fetch('suoni/' + s + '.mp3').then((r) => { if (!r.ok) throw new Error(s); return r.arrayBuffer(); }).catch((e) => { delete grezzi[s]; throw e; }));
+  const scarica = (s) => grezzi[s] || (grezzi[s] = fetch((s.slice(0, 5) === 'voce.' ? 'voci/' + s.slice(5) : 'suoni/' + s) + '.mp3').then((r) => { if (!r.ok) throw new Error(s); return r.arrayBuffer(); }).catch((e) => { delete grezzi[s]; throw e; }));
   // I colpi si decodificano prima del primo tocco: serve un contesto che non suona, perché quello vero aspetta le dita.
   function decodifica(s) {
     lettore = lettore || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
@@ -24,9 +41,9 @@
   // La catena finale: colpo secco + eco della piazza, poi un compressore che tiene insieme tutto.
   function catena(c, stato) {
     const somma = c.createGain(), eco = c.createGain(), sala = c.createConvolver(), taglio = c.createBiquadFilter(), comp = c.createDynamicsCompressor(), fine = c.createGain(), morbido = c.createWaveShaper();
-    const n = Math.floor(c.sampleRate * 1.7), ir = c.createBuffer(2, n, c.sampleRate);
+    const n = Math.floor(c.sampleRate * (TV ? .7 : 1.7)), canali = TV ? 1 : 2, ir = c.createBuffer(canali, n, c.sampleRate);
     let seme = 11; const caso = () => (seme = (seme * 16807) % 2147483647) / 1073741823.5 - 1;
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < canali; k++) {
       const x = ir.getChannelData(k); let v = 0;
       for (let i = 0; i < n; i++) { const t = i / n; v += (caso() - v) * (.7 - .5 * t); x[i] = i < c.sampleRate * .012 ? 0 : v * Math.pow(1 - t, 3.2); }
     }
@@ -46,7 +63,7 @@
     const src = c.createBufferSource(), g = c.createGain(), v = FORZE[forza] * vol * D.SUONI[suono].vol;
     src.buffer = s.b; g.gain.setValueAtTime(v, t);
     src.connect(g);
-    if (forza === 1) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 4200; g.connect(f); f.connect(dove); } else g.connect(dove);
+    if (forza === 1 && !TV) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 4200; g.connect(f); f.connect(dove); } else g.connect(dove);
     const p = memoria[chiave];
     if (p && p.t < t) { p.g.gain.setTargetAtTime(0, t, .018); }
     memoria[chiave] = { g, t };
@@ -58,14 +75,26 @@
   const totale = (st) => st.gruppi.reduce((a, b) => a + b, 0);
   const durata = (st) => 60 / st.bpm / st.spb;
   const ritardo = (st, i) => st.spb === 4 && i % 2 ? durata(st) * st.swing * .66 : 0;
+  // Chi canta in questo giro: la prima frase arriva subito, le successive si alternano con quelle delle altre voci.
+  let giroN = 0;
+  function vociDelGiro(voci, g, fai) {
+    (voci || []).forEach((v, i) => {
+      if (v.prossimo === undefined) { v.prossimo = g; v.frasi = 0; }
+      if (g < v.prossimo) return;
+      fai(v, 'voce.' + v.id + '.' + (v.frasi++ % 2 ? 'b' : 'a'));
+      const o = D.VOCI[v.id].ogni; v.prossimo = g + o; if (o === 4) while (v.prossimo % 4 !== (i % 2) * 2) v.prossimo++;
+    });
+  }
   function avanti() {
-    const st = D.stato;
-    while (quando < ctx.currentTime + .13) {
+    const st = D.inScena();
+    if (quando < ctx.currentTime - .3) quando = ctx.currentTime + .05;      // la TV si è incantata: si riparte da qui, senza rincorrere
+    while (quando < ctx.currentTime + ANTICIPO) {
       const t = quando + ritardo(st, passo);
       st.tracce.forEach((tr, i) => {
         const f = tr.p[passo];
-        if (f && !tr.muto && salta[i] !== assoluto) colpisci(ctx, uscita.somma, tr.s, t, f, tr.v, i, ultime);
+        if (f && !tr.muto && salta[i] !== assoluto) colpisci(ctx, uscita.somma, tr.s, t, f, tr.v, tr.k || i, ultime);
       });
+      if (!passo) { vociDelGiro(st.voci, giroN, (v, s) => { if (pronti[s] && pronti[s].b) { colpisci(ctx, uscita.somma, s, t, 3, 1, 'voce.' + v.id, ultime); if (D.suVoce) D.suVoce(v.id, Math.max(0, t - ctx.currentTime), pronti[s].b.duration); } }); giroN++; }
       coda.push({ t, passo });
       quando += durata(st); assoluto++; passo = (passo + 1) % totale(st);
     }
@@ -75,12 +104,13 @@
     attivo: () => !!timer,
     // Va chiamato da un tocco: i telefoni non fanno partire l'audio da soli.
     async sveglia() {
+      comeMusica();
       if (!ctx) {
-        ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* non tutti i browser lo permettono */ }
-        uscita = catena(ctx, D.stato);
+        ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: TV ? 'playback' : 'interactive' });
+        uscita = catena(ctx, D.inScena());
       }
       if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 600))]);
+      if (silenzio) await Promise.race([musica, new Promise((r) => setTimeout(r, 400))]);     // il muto taglierebbe i primi colpi
     },
     precarica(lista) { return Promise.allSettled(lista.map(decodifica)); },
     async prepara(lista) {
@@ -95,12 +125,13 @@
     },
     parti() {
       if (timer) return;
-      passo = 0; assoluto = 0; coda = []; salta = {}; quando = ctx.currentTime + .06;
-      avanti(); timer = setInterval(avanti, 28);
+      passo = 0; assoluto = 0; giroN = 0; (D.inScena().voci || []).forEach((v) => { v.prossimo = undefined; }); coda = []; salta = {}; quando = ctx.currentTime + .06;
+      avanti(); timer = setInterval(avanti, OGNI);
     },
-    ferma() { clearInterval(timer); timer = 0; coda = []; },
+    ferma() { clearInterval(timer); timer = 0; coda = []; for (const id in D.VOCI) this.zitta(id); },
+    zitta(id) { const p = ultime['voce.' + id]; if (p) { p.g.gain.cancelScheduledValues(0); p.g.gain.setTargetAtTime(0, ctx.currentTime, .12); } },
     // Se cambia la lunghezza del giro si riparte dall'inizio, al prossimo passo.
-    riallinea() { if (passo >= totale(D.stato)) passo = 0; },
+    riallinea() { if (passo >= totale(D.inScena())) passo = 0; },
     daCapo() { passo = 0; },
     eco(v) { if (uscita) uscita.eco.gain.setTargetAtTime(v * .5, ctx.currentTime, .05); },
     // Il passo che si sente adesso, o -1.
@@ -112,17 +143,19 @@
     },
     // Dove scrivere un colpo suonato a mano: il passo più vicino.
     piuVicino(traccia) {
-      const st = D.stato, n = totale(st), d = durata(st), avanti = quando - (ctx.currentTime - (ctx.outputLatency || 0));
+      const st = D.inScena(), n = totale(st), d = durata(st), avanti = quando - (ctx.currentTime - (ctx.outputLatency || 0));
       const indietro = Math.round(avanti / d), a = assoluto - indietro;
       if (indietro <= 0) salta[traccia] = a;         // il passo deve ancora suonare: il colpo si è già sentito
       return ((passo - indietro) % n + n) % n;
     },
     // Il brano in un file WAV: quattro giri più la coda dell'eco.
     async registra(giri) {
-      const st = D.stato, n = totale(st), d = durata(st), sr = 44100;
-      await this.prepara(st.tracce.map((t) => t.s));
-      const off = new OfflineAudioContext(2, Math.ceil((giri * n * d + 1.5) * sr), sr), via = catena(off, st), mem = {};
-      for (let g = 0; g < giri; g++) for (let i = 0; i < n; i++) st.tracce.forEach((tr, k) => { if (tr.p[i] && !tr.muto) colpisci(off, via.somma, tr.s, .02 + (g * n + i) * d + ritardo(st, i), tr.p[i], tr.v, k, mem); });
+      const st = D.inScena(), n = totale(st), d = durata(st), sr = 44100;
+      await this.prepara(st.tracce.map((t) => t.s).concat(D.frasiDi(st.voci)));
+      const voci = (st.voci || []).map((v) => ({ id: v.id }));
+      const off = new OfflineAudioContext(2, Math.ceil((giri * n * d + (voci.length ? 4 : 1.5)) * sr), sr), via = catena(off, st), mem = {};
+      for (let g = 0; g < giri; g++) vociDelGiro(voci, g, (v, s) => colpisci(off, via.somma, s, .02 + g * n * d, 3, 1, 'voce.' + v.id, mem));
+      for (let g = 0; g < giri; g++) for (let i = 0; i < n; i++) st.tracce.forEach((tr, k) => { if (tr.p[i] && !tr.muto) colpisci(off, via.somma, tr.s, .02 + (g * n + i) * d + ritardo(st, i), tr.p[i], tr.v, tr.k || k, mem); });
       const b = await off.startRendering(), a = b.getChannelData(0), c = b.getChannelData(1), v = new DataView(new ArrayBuffer(44 + a.length * 4));
       const scrivi = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
       scrivi(0, 'RIFF'); v.setUint32(4, 36 + a.length * 4, true); scrivi(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
@@ -132,4 +165,5 @@
     }
   };
   D.totale = totale;
+  D.frasiDi = (voci) => (voci || []).flatMap((v) => ['voce.' + v.id + '.a', 'voce.' + v.id + '.b']);
 })();

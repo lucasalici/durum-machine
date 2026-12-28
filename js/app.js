@@ -5,7 +5,10 @@
   const D = window.Durum, S = D.suono, $ = (id) => document.getElementById(id), CHIAVE = 'durum:stato', SEGNI = '.oxX';
   const crea = (tag, classe, testo) => { const e = document.createElement(tag); if (classe) e.className = classe; if (testo !== undefined) e.textContent = testo; return e; };
   const nomeColpo = (s) => D.SUONI[s].nome + (D.SUONI[s].unico ? '' : ', ' + D.SUONI[s].colpo);
-  let scelta = 0, rec = false;
+  let scelta = 0, rec = false, vista = 'componi';
+  // L'orchestra di Sperimenta: ha tempo, swing ed eco suoi, e gli strumenti accesi.
+  const orchestra = { metro: 4, accesi: [], bpm: 104, swing: 0, eco: .25, spb: 4, gruppi: D.METRI[4].gruppi, tracce: [], voci: [] };
+  D.inScena = () => vista === 'sperimenta' ? orchestra : D.stato;
 
   /* ---------- Lo stato ---------- */
   function daRitmo(r, prima) {
@@ -21,12 +24,26 @@
       if (a[0] !== '1' || !r || a.length !== 13) return null;
       const n = D.totale(r), num = (x, min, max) => { const v = Number(x); if (!(v >= min && v <= max)) throw 0; return v; };
       return { ritmo: r.id, bpm: Math.round(num(a[2], 50, 180)), spb: r.spb, gruppi: r.gruppi, swing: num(a[3], 0, 20) / 20, eco: num(a[4], 0, 20) / 20,
-        tracce: a.slice(5).map((t) => { const [s, p, v, m] = t.split('_'); if (!Object.hasOwn(D.SUONI, s) || p.length !== n || !/^[0-3]+$/.test(p)) throw 0; return { s, p: [...p].map(Number), v: num(v, 0, 28) / 20, muto: m === '1' }; }) };
+        tracce: a.slice(5).map((t) => { const [s, p, v, m] = t.split('_'); if (!D.ha(D.SUONI, s) || D.SUONI[s].voce || p.length !== n || !/^[0-3]+$/.test(p)) throw 0; return { s, p: [...p].map(Number), v: num(v, 0, 28) / 20, muto: m === '1' }; }) };
     } catch (e) { return null; }
   }
   let attesa = 0;
-  function ricorda() { clearTimeout(attesa); attesa = setTimeout(() => { try { localStorage.setItem(CHIAVE, inTesto(D.stato)); } catch (e) { /* senza memoria si va avanti */ } }, 300); }
-  const suoni = () => D.stato.tracce.map((t) => t.s);
+  const orchestraInTesto = () => ['2', orchestra.metro, orchestra.bpm, Math.round(orchestra.swing * 20), Math.round(orchestra.eco * 20), orchestra.accesi.join('_')].join('~');
+  function orchestraDaTesto(testo) {
+    try {
+      const a = decodeURIComponent(testo).split('~'), num = (x, max, min) => { const v = Number(x); if (!(v >= (min || 0) && v <= max)) throw 0; return v; };
+      if (a[0] !== '2' || a.length !== 6 || !D.ha(D.METRI, a[1])) return false;
+      const accesi = [...new Set(a[5] ? a[5].split('_') : [])];
+      if (!accesi.every((id) => D.ha(D.FRASI, id) || D.ha(D.VOCI, id))) return false;
+      Object.assign(orchestra, { bpm: Math.round(num(a[2], 180, 50)), swing: num(a[3], 20) / 20, eco: num(a[4], 20) / 20, metro: +a[1], accesi });
+      rifaiOrchestra(); return true;
+    } catch (e) { return false; }
+  }
+  const testo = () => vista === 'sperimenta' ? orchestraInTesto() : inTesto(D.stato);
+  function salva() { try { localStorage.setItem(CHIAVE, inTesto(D.stato)); localStorage.setItem(CHIAVE + ':orchestra', orchestraInTesto()); localStorage.setItem(CHIAVE + ':vista', vista); } catch (e) { /* senza memoria si va avanti */ } }
+  function ricorda() { clearTimeout(attesa); attesa = setTimeout(salva, 300); }
+  window.addEventListener('pagehide', salva);
+  const suoni = () => D.inScena().tracce.map((t) => t.s).concat(D.frasiDi(D.inScena().voci));
 
   /* ---------- I tasti ---------- */
   const tasti = Array.from({ length: 8 }, (_, i) => {
@@ -110,6 +127,7 @@
   $('spiga').addEventListener('contextmenu', (e) => e.preventDefault());
   $('spiga').addEventListener('click', (e) => { if (e.detail || e.pointerType) return; const b = e.target.closest('.chicco'); if (b) { const i = +b.dataset.i; scrivi(i, D.stato.tracce[scelta].p[i] ? 0 : 2); } });
   $('spiga').addEventListener('keydown', (e) => {
+    if (D.TV) return;                                // sul televisore le frecce servono a spostarsi
     const b = e.target.closest('.chicco'); if (!b) return;
     const i = +b.dataset.i, f = D.stato.tracce[scelta].p[i];
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); celle[(i + (e.key === 'ArrowRight' ? 1 : -1) + celle.length) % celle.length].focus(); }
@@ -124,7 +142,7 @@
     chicchi();
   }
   function mostraTempo() {
-    const s = D.stato, terzine = s.spb !== 4;
+    const s = D.inScena(), terzine = s.spb !== 4;
     $('bpm').textContent = s.bpm; $('r-bpm').value = s.bpm; $('o-bpm').textContent = s.bpm + ' battiti al minuto';
     $('r-swing').value = s.swing; $('r-swing').disabled = terzine; $('o-swing').textContent = Math.round(s.swing * 100) + '%'; $('nota-swing').hidden = !terzine;
     $('r-eco').value = s.eco; $('o-eco').textContent = Math.round(s.eco * 100) + '%';
@@ -140,7 +158,7 @@
   let spegni = 0;
   function avvisa(testo, indietro) {
     const a = $('avviso'); a.hidden = false; a.firstChild.textContent = testo;
-    a.lastChild.hidden = !indietro; a.lastChild.onclick = () => { D.stato = indietro; a.hidden = true; mostraTutto(); };
+    a.lastChild.hidden = !indietro; a.lastChild.onclick = () => { a.hidden = true; if (typeof indietro === 'function') indietro(); else { D.stato = indietro; mostraTutto(); } };
     clearTimeout(spegni); spegni = setTimeout(() => { a.hidden = true; }, 5000);
   }
   let mira = null, turno = 0, toccato = null;                                // lo stato com'era appena caricato il ritmo: serve a capire se c'è lavoro da non perdere
@@ -163,7 +181,8 @@
     const p = S.adesso();
     if (p !== ultimo) {
       if (celle[ultimo]) celle[ultimo].classList.remove('ora');
-      if (celle[p]) { celle[p].classList.add('ora'); D.stato.tracce.forEach((t, i) => { if (t.p[p] && !t.muto) lampo(i); }); }
+      if (p >= 0 && vista === 'sperimenta') { for (const t of orchestra.tracce) if (t.p[p]) lampoOrchestra(t.id); }
+      else if (celle[p]) { celle[p].classList.add('ora'); D.stato.tracce.forEach((t, i) => { if (t.p[p] && !t.muto) lampo(i); }); }
       ultimo = p;
     }
     giro = S.attivo() ? requestAnimationFrame(fotogramma) : 0;
@@ -171,6 +190,7 @@
   async function suona() {
     if (avvio) return;
     if (S.attivo()) return ferma();
+    if (vista === 'sperimenta' && !orchestra.accesi.length) return avvisa('Tocca uno strumento per accenderlo.');
     avvio = true;
     try {
       await S.sveglia();
@@ -183,7 +203,7 @@
     } catch (e) { avvisa('Questo browser non riesce a suonare.'); } finally { avvio = false; }
   }
   function ferma() {
-    S.ferma(); document.body.classList.remove('gira'); $('suona').setAttribute('aria-label', 'Suona');
+    S.ferma(); for (const id in D.VOCI) voci[id].classList.remove('colpo'); document.body.classList.remove('gira'); $('suona').setAttribute('aria-label', 'Suona');
     if (celle[ultimo]) celle[ultimo].classList.remove('ora'); ultimo = -1; registra(false);
     if (blocco) { blocco.release().catch(() => {}); blocco = null; }
   }
@@ -193,12 +213,13 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.attivo()) ferma(); });
   document.addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    if (e.key >= '1' && e.key <= '8') batti(e.key - 1);
+    if (vista === 'componi' && e.key >= '1' && e.key <= '8') batti(e.key - 1);
     else if (e.key === ' ' && !e.target.closest('button,input')) { e.preventDefault(); suona(); }
   });
 
   /* ---------- Mescola e svuota ---------- */
   $('mescola').addEventListener('click', async () => {
+    if (vista === 'sperimenta') return mescolaOrchestra();
     const prima = copia(D.stato), usati = new Set(), tutti = Object.keys(D.SUONI);
     const nuovi = prima.tracce.map((t) => {
       const liberi = tutti.filter((s) => D.SUONI[s].ruolo === D.SUONI[t.s].ruolo && s !== t.s && !usati.has(s)), s = liberi[Math.floor(Math.random() * liberi.length)];
@@ -209,16 +230,92 @@
     mostraTutto(); avvisa('Stesso ritmo, strumenti nuovi', prima);
   });
   $('svuota').addEventListener('click', () => {
+    if (vista === 'sperimenta') { if (orchestra.accesi.length) cambiaOrchestra([], 'Tutti spenti'); return; }
     const prima = copia(D.stato);
     D.stato.tracce.forEach((t) => t.p.fill(0)); mostraTutto(); avvisa('Spighe vuote', prima);
   });
 
+  /* ---------- Sperimenta: tutti gli strumenti, da accendere e spegnere ---------- */
+  const voci = {};
+  for (const [sponda, ids] of D.SPONDE) {
+    $('orchestra').append(crea('h2', '', sponda));
+    for (const id of ids) {
+      const b = crea('button', 'voce-orchestra'), n = D.SUONI[id + '.' + Object.keys(D.FRASI[id][0])[0]].nome; b.type = 'button';
+      b.innerHTML = D.disegno(id); b.append(crea('b', '', n.replace('eballacche', 'e\u00ADballacche').replace('vajasse', 'va\u00ADjasse')));
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => tocca(id));
+      voci[id] = b; $('orchestra').append(b);
+    }
+  }
+  // Le voci: una sezione facoltativa, chiusa finché non la si accende.
+  let conVoci = false;
+  for (const id in D.VOCI) {
+    const b = crea('button', 'voce-orchestra'), v = D.VOCI[id], n = crea('b', '', v.nome); b.type = 'button';
+    n.append(crea('small', '', v.cosa)); b.innerHTML = v.disegno; b.append(n); b.setAttribute('aria-label', 'Canto, ' + v.nome + ', ' + v.cosa); b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => tocca(id)); voci[id] = b; $('voci').append(b);
+  }
+  function mostraVoci(si) { conVoci = si; $('voci').hidden = !si; $('interruttore-voci').setAttribute('aria-checked', si); }
+  $('interruttore-voci').addEventListener('click', () => {
+    mostraVoci(!conVoci);
+    if (!conVoci) { orchestra.voci.forEach((v) => S.zitta(v.id)); orchestra.accesi = orchestra.accesi.filter((id) => !D.VOCI[id]); rifaiOrchestra(); }
+    else S.precarica(D.frasiDi(Object.keys(D.VOCI).map((id) => ({ id }))));
+    ricorda();
+  });
+  D.suVoce = (id, tra, dura) => setTimeout(() => { const b = voci[id]; if (!S.attivo() || !orchestra.accesi.includes(id)) return; b.classList.add('colpo'); clearTimeout(b.spegni); b.spegni = setTimeout(() => b.classList.remove('colpo'), dura * 1000); }, tra * 1000);
+  function lampoOrchestra(id) { const b = voci[id]; b.classList.add('colpo'); clearTimeout(b.spegni); b.spegni = setTimeout(() => b.classList.remove('colpo'), 100); }
+  function rifaiOrchestra() {
+    const m = D.METRI[orchestra.metro];
+    orchestra.spb = m.spb; orchestra.gruppi = m.gruppi; orchestra.tracce = D.tracceDi(orchestra.accesi, orchestra.metro);
+    orchestra.voci = orchestra.accesi.filter((id) => D.VOCI[id]).map((id) => orchestra.voci.find((v) => v.id === id) || { id });
+    if (orchestra.voci.length && !conVoci) mostraVoci(true);
+    for (const id in voci) voci[id].setAttribute('aria-pressed', orchestra.accesi.includes(id));
+    $('nome-metro').textContent = m.nome;
+  }
+  // Il primo strumento fa partire il giro, gli altri entrano al passo giusto. Con tutti spenti il giro continua in silenzio.
+  async function tocca(id) {
+    const acceso = orchestra.accesi.includes(id);
+    orchestra.accesi = acceso ? orchestra.accesi.filter((x) => x !== id) : orchestra.accesi.concat(id);
+    rifaiOrchestra(); ricorda();
+    if (acceso) { if (D.VOCI[id]) { S.zitta(id); voci[id].classList.remove('colpo'); } return; }
+    if (!S.attivo()) return suona();
+    if (!await S.prepara(D.VOCI[id] ? D.frasiDi([{ id }]) : orchestra.tracce.filter((t) => t.id === id).map((t) => t.s))) avvisa('Il suono non si carica. Controlla la connessione.');
+  }
+  function cambiaOrchestra(accesi, avviso) {
+    const prima = orchestra.accesi, metti = (x) => { orchestra.voci.forEach((v) => { if (!x.includes(v.id)) { S.zitta(v.id); voci[v.id].classList.remove('colpo'); } }); orchestra.accesi = x; rifaiOrchestra(); ricorda(); if (S.attivo()) S.prepara(suoni()); };
+    metti(accesi); avvisa(avviso, prima.length ? () => metti(prima) : null);
+  }
+  // Un gruppo che sta in piedi: due tamburi bassi, due medi, due tra legni e ferri.
+  function mescolaOrchestra() {
+    const ruoli = [['tammorra', 'cajon', 'davul', 'darbuka', 'mazhar', 'bendir', 'derbouka', 'tbal', 'tar', 'grancassa', 'botte', 'daf', 'pandero', 'toubeleki', 'udu'],
+      ['tamburello', 'marranzano', 'putipu', 'cupacupa', 'zambomba', 'palmas', 'taconeo', 'tamboril', 'riqq', 'def', 'tarija', 'naqqara', 'triccheballacche'],
+      ['scetavajasse', 'cucchiai', 'campanacci', 'setaccio', 'nacchere', 'pandereta', 'zill', 'qraqeb', 'cuica']];
+    cambiaOrchestra(ruoli.flatMap((r) => { const a = r.slice(), i = a.splice(Math.floor(Math.random() * a.length), 1)[0]; return [i, a[Math.floor(Math.random() * a.length)]]; }).concat(orchestra.voci.map((v) => v.id)), 'Sei strumenti a caso');
+    if (!S.attivo()) suona();
+  }
+  $('metro').addEventListener('click', () => { orchestra.metro = orchestra.metro === 4 ? 3 : 4; rifaiOrchestra(); mostraTempo(); S.riallinea(); ricorda(); });
+  async function mostraVista(v) {
+    if (v === 'sperimenta' && S.attivo() && !orchestra.accesi.length) ferma();
+    if (v !== vista && S.attivo()) { registra(false); await S.prepara((v === 'sperimenta' ? orchestra : D.stato).tracce.map((t) => t.s).concat(v === 'sperimenta' ? D.frasiDi(orchestra.voci) : [])); }
+    const altra = v !== vista; vista = v;
+    if (altra && v === 'componi') orchestra.voci.forEach((x) => { S.zitta(x.id); x.prossimo = undefined; voci[x.id].classList.remove('colpo'); });
+    const s = v === 'sperimenta';
+    document.body.classList.toggle('sperimenta', s);
+    for (const id of ['ritmo', 'tasti', 'banco', 'rec']) $(id).hidden = s;
+    $('orchestra').hidden = $('metro').hidden = !s;
+    $('nome-svuota').textContent = s ? 'Spegni' : 'Svuota';
+    $('v-componi').setAttribute('aria-pressed', !s); $('v-sperimenta').setAttribute('aria-pressed', s);
+    if (altra) { $('avviso').hidden = true; celle.forEach((c) => c.classList.remove('ora')); ultimo = -1; if (S.attivo()) S.daCapo(); }
+    S.eco(D.inScena().eco); mostraTempo(); ricorda();
+  }
+  $('v-componi').addEventListener('click', () => mostraVista('componi'));
+  $('v-sperimenta').addEventListener('click', () => mostraVista('sperimenta'));
+
   /* ---------- Volume, muto, tempo ---------- */
   $('volume').addEventListener('input', (e) => { D.stato.tracce[scelta].v = +e.target.value; ricorda(); });
   $('muto').addEventListener('click', () => { const t = D.stato.tracce[scelta]; t.muto = !t.muto; mostraTasti(); mostraScelta(); ricorda(); });
-  $('r-bpm').addEventListener('input', (e) => { D.stato.bpm = +e.target.value; mostraTempo(); ricorda(); });
-  $('r-swing').addEventListener('input', (e) => { D.stato.swing = +e.target.value; mostraTempo(); ricorda(); });
-  $('r-eco').addEventListener('input', (e) => { D.stato.eco = +e.target.value; S.eco(D.stato.eco); mostraTempo(); ricorda(); });
+  $('r-bpm').addEventListener('input', (e) => { D.inScena().bpm = +e.target.value; mostraTempo(); ricorda(); });
+  $('r-swing').addEventListener('input', (e) => { D.inScena().swing = +e.target.value; mostraTempo(); ricorda(); });
+  $('r-eco').addEventListener('input', (e) => { D.inScena().eco = +e.target.value; S.eco(D.inScena().eco); mostraTempo(); ricorda(); });
 
   /* ---------- I fogli ---------- */
   document.querySelectorAll('dialog').forEach((d) => {
@@ -265,20 +362,20 @@
   $('condividi').addEventListener('click', () => $('d-condividi').showModal());
 
   /* ---------- Il link e il file ---------- */
-  const link = () => location.href.split('#')[0] + '#' + inTesto(D.stato);
+  const link = () => location.href.split('#')[0] + '#' + testo();
   $('manda-link').addEventListener('click', async () => {
     const url = link(), titolo = 'Durum Machine';
     if (navigator.share) { try { await navigator.share({ title: titolo, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); $('d-condividi').close(); avvisa('Link copiato'); }
-    catch (e) { location.hash = inTesto(D.stato); $('d-condividi').close(); avvisa('Il link è nella barra degli indirizzi'); }
+    catch (e) { location.hash = testo(); $('d-condividi').close(); avvisa('Il link è nella barra degli indirizzi'); }
   });
   // Su iPhone il foglio di condivisione vuole un tocco fresco: se la preparazione è stata lunga si chiede un secondo tocco.
   let file = null, fileDi = '';
   $('scarica-wav').addEventListener('click', async () => {
     const b = $('scarica-wav'), nota = $('nota-wav');
-    if (!file || fileDi !== inTesto(D.stato)) {
+    if (!file || fileDi !== testo()) {
       b.disabled = true; nota.textContent = 'Preparo il file.';
-      try { fileDi = inTesto(D.stato); await S.sveglia(); file = new File([await S.registra(4)], 'durum-machine-' + D.stato.ritmo + '.wav', { type: 'audio/wav' }); }
+      try { fileDi = testo(); await S.sveglia(); file = new File([await S.registra(vista === 'sperimenta' && orchestra.voci.length ? 8 : 4)], 'durum-machine-' + (vista === 'sperimenta' ? 'orchestra' : D.stato.ritmo) + '.wav', { type: 'audio/wav' }); }
       catch (e) { file = null; nota.textContent = 'Il file non è pronto. Riprova.'; return; } finally { b.disabled = false; }
     }
     const telefono = matchMedia('(pointer:coarse)').matches;
@@ -290,14 +387,44 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000); nota.textContent = 'File scaricato.';
   });
 
+  /* ---------- In TV: si gira con le frecce del telecomando ---------- */
+  if (D.TV) {
+    document.documentElement.classList.add('tv');
+    const misura = () => document.documentElement.style.setProperty('--z', Math.max(1, innerWidth / 1100).toFixed(3));
+    misura(); window.addEventListener('resize', misura);
+    document.addEventListener('keydown', (e) => {
+      const verso = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], Left: [-1, 0], Right: [1, 0], Up: [0, -1], Down: [0, 1] }[e.key];
+      if (!verso) return;
+      const qui = document.activeElement, campo = document.querySelector('dialog[open]') || document;
+      if (qui && qui.type === 'range' && verso[0]) return;
+      e.preventDefault();
+      const tutti = [...campo.querySelectorAll('button,input,a[href]')].filter((b) => !b.disabled && b.getClientRects().length);
+      if (!qui || qui === document.body || !tutti.includes(qui)) { (campo === document ? $('suona') : tutti[0]).focus(); return; }
+      const a = qui.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+      let scelto = null, minimo = Infinity;
+      for (const b of tutti) {
+        if (b === qui) continue;
+        const r = b.getBoundingClientRect(), dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay;
+        const avanti = dx * verso[0] + dy * verso[1], lato = Math.abs(dx * verso[1]) + Math.abs(dy * verso[0]);
+        if (avanti < 6 || lato > avanti * 6) continue;
+        const punti = avanti + lato * 2.2; if (punti < minimo) { minimo = punti; scelto = b; }
+      }
+      if (scelto) { scelto.focus(); scelto.scrollIntoView({ block: 'nearest' }); }
+    });
+  }
+
   /* ---------- Si comincia ---------- */
-  function dalLink() { const s = location.hash.length > 1 && daTesto(location.hash.slice(1)); if (s) { history.replaceState(null, '', location.pathname + location.search); } return s; }
-  let memoria = null; try { memoria = localStorage.getItem(CHIAVE); } catch (e) { /* niente memoria */ }
+  function dalLink() { const h = location.hash.slice(1), s = h && (daTesto(h) || orchestraDaTesto(h)); if (s) { history.replaceState(null, '', location.pathname + location.search); } return s; }
+  let memoria = null, laVista = 'componi'; try { memoria = localStorage.getItem(CHIAVE); orchestraDaTesto(localStorage.getItem(CHIAVE + ':orchestra') || ''); laVista = localStorage.getItem(CHIAVE + ':vista') === 'sperimenta' ? 'sperimenta' : 'componi'; } catch (e) { /* niente memoria */ }
   toccato = inTesto(daRitmo(D.RITMI[0]));
-  D.stato = dalLink() || (memoria && daTesto(memoria)) || daRitmo(D.RITMI[0]);
-  mostraTutto();
-  window.addEventListener('hashchange', () => { const s = dalLink(); if (s) { const prima = D.stato; D.stato = s; scelta = 0; mostraTutto(); avvisa('Ritmo aperto dal link', prima); } });
+  rifaiOrchestra();
+  const arrivo = dalLink();
+  if (arrivo) laVista = arrivo === true ? 'sperimenta' : 'componi';
+  D.stato = (arrivo !== true && arrivo) || (memoria && daTesto(memoria)) || daRitmo(D.RITMI[0]);
+  mostraTutto(); mostraVista(laVista);
+  if (D.TV) $('suona').focus();
+  window.addEventListener('hashchange', () => { const s = dalLink(); if (s === true) mostraVista('sperimenta'); else if (s) { const prima = D.stato; mostraVista('componi'); D.stato = s; scelta = 0; mostraTutto(); avvisa('Ritmo aperto dal link', prima); } });
   // Con calma si scaricano anche gli altri strumenti, così sono pronti quando servono.
-  S.precarica(suoni()).then(() => setTimeout(() => S.precarica(Object.keys(D.SUONI)), 800));
+  S.precarica(suoni()).then(() => setTimeout(() => S.precarica(Object.keys(D.SUONI).filter((s) => !D.SUONI[s].voce)), 800));
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
