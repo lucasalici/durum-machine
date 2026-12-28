@@ -8,7 +8,6 @@ Serve: numpy, ffmpeg con rubberband.
 687473 Slimane27, CC0            https://freesound.org/people/Slimane27/sounds/687473/
 546641 seatabay, CC0             https://freesound.org/people/seatabay/sounds/546641/
 126098 xserra, CC BY 4.0         https://freesound.org/people/xserra/sounds/126098/
-515784 kevp888, CC BY 4.0        https://freesound.org/people/kevp888/sounds/515784/
 cairo  disco del 1909            https://archive.org/details/78_sahil-guefoun-i_cheikh-youssef-el-menialawi-caire_gbia0299355a
 """
 import os, subprocess, sys
@@ -25,8 +24,6 @@ TAGLI = {
     'ankara.b': ('126098', 45.6, 50.6, 3, 'highpass=f=90'),
     'cairo.a': ('cairo', 192, 197, -.2, 'highpass=f=180,lowpass=f=5200,afftdn=nf=-28'),
     'cairo.b': ('cairo', 197, 202, -.2, 'highpass=f=180,lowpass=f=5200,afftdn=nf=-28'),
-    'sahara.a': ('515784', 131, 135.7, 0, 'highpass=f=110'),
-    'sahara.b': ('515784', 149, 153.7, 0, 'highpass=f=110'),
 }
 for nome, (f, da, a, st, filtri) in TAGLI.items():
     af = filtri + (f',rubberband=pitch={2 ** (st / 12):.6f}:formant=preserved' if st else '')

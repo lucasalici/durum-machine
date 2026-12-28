@@ -53,7 +53,7 @@
     tar: [{ dum: 'X.......x.......', tak: '......x......x..' }, { dum: 'X.....x.....', tak: '.....x....x.' }],
     cuica: [{ acuta: '..x..x......x...', grave: '.......x......x.' }, { acuta: '..x.x....x..', grave: '.....x.....x' }]
   };
-  /* Le voci, facoltative. Le prime sei (vivo) sono registrazioni dal vivo, le altre cantanti veri (VocalSet, CC BY 4.0) con melodie in re scritte per questa macchina.
+  /* Le voci, facoltative. Le prime cinque (vivo) sono registrazioni dal vivo, le altre cantanti veri (VocalSet, CC BY 4.0) con melodie in re scritte per questa macchina.
      Ogni voce ha due frasi e torna ogni tanti giri: tra una frase e l'altra lascia posto alle altre. */
   const B = '#17308C';
   const testa = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${B}" stroke-width="3"/><path d="M${x - r * .6} ${y - r * .2}q${r * .2} ${r * .22} ${r * .4} 0M${x + r * .2} ${y - r * .2}q${r * .2} ${r * .22} ${r * .4} 0" fill="none" stroke="${B}" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="${x}" cy="${y + r * .42}" rx="${r * .27}" ry="${r * .34}" fill="${B}"/>`;
@@ -65,7 +65,6 @@
     turca: { vivo: true, nome: 'Voce turca', cosa: 'senza strumenti', ogni: 4, vol: .76, disegno: gruppo([32, 24, 19, W]) },
     ankara: { vivo: true, nome: 'Ankara', cosa: 'voce e oud', ogni: 4, vol: .76, disegno: gruppo([32, 24, 19, R]) },
     cairo: { vivo: true, nome: 'Il Cairo', cosa: 'disco del 1909', ogni: 4, vol: .76, disegno: gruppo([32, 24, 19, O]) },
-    sahara: { vivo: true, nome: 'Sahara', cosa: 'coro e tamburi', ogni: 4, vol: .54, disegno: gruppo([32, 12, 9.5, O], [13, 18, 9.5, W], [51, 18, 9.5, R], [22, 36, 9.5, R], [42, 36, 9.5, W]) },
     levante: { nome: 'Levante', cosa: 'una voce', ogni: 4, vol: .62, disegno: gruppo([32, 24, 19, R]) },
     andalusia: { nome: 'Andalusia', cosa: 'una voce', ogni: 4, vol: .62, disegno: gruppo([32, 24, 19, O]) },
     campania: { nome: 'Campania', cosa: 'una voce', ogni: 4, vol: .62, disegno: gruppo([32, 24, 19, W]) },

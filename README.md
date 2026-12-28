@@ -21,7 +21,7 @@ Gli otto tasti sono otto strumenti. Toccandone uno compare la sua spiga, dove og
 
 La seconda vista ha tutti i 37 strumenti, divisi per sponda del Mediterraneo. Si tocca uno strumento per accenderlo, si ritocca per spegnerlo: entra ed esce sempre a tempo, con una frase sua. Le frasi sono scritte sia in 4/4 sia in 12/8.
 
-In cima c'è una sezione facoltativa, le voci: dodici canti da aggiungere ai tamburi. Sei sono registrazioni dal vivo, sei hanno melodie scritte per questa macchina.
+In cima c'è una sezione facoltativa, le voci: undici canti da aggiungere ai tamburi. Cinque sono registrazioni dal vivo, sei hanno melodie scritte per questa macchina.
 
 ### Dove suona
 
@@ -51,7 +51,6 @@ Voci registrate dal vivo, tagliate e portate in re dove serve:
 - Grido di festa, da un concerto nel Regno Unito: [Benboncan](https://freesound.org/people/Benboncan/sounds/62876/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Voce turca, «Ervah-ı Ezelden»: [seatabay](https://freesound.org/people/seatabay/sounds/546641/), CC0
 - Ankara, voce e oud di Asim Tokel: [xserra](https://freesound.org/people/xserra/sounds/126098/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Sahara marocchino, coro e tamburi: [kevp888](https://freesound.org/people/kevp888/sounds/515784/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Il Cairo, Youssef El Menialawi: [disco a 78 giri del 1909](https://archive.org/details/78_sahil-guefoun-i_cheikh-youssef-el-menialawi-caire_gbia0299355a), da Internet Archive
 
 Le altre sei voci sono di cantanti professionisti e vengono dal dataset [VocalSet](https://zenodo.org/records/10200775), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sono modificate: le melodie sono scritte per questa macchina e l'intonazione è stata spostata per cantarle. I nomi dei luoghi indicano la scala a cui si ispirano, non la provenienza di chi canta.

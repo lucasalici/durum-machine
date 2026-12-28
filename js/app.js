@@ -33,8 +33,7 @@
     try {
       const a = decodeURIComponent(testo).split('~'), num = (x, max, min) => { const v = Number(x); if (!(v >= (min || 0) && v <= max)) throw 0; return v; };
       if (a[0] !== '2' || a.length !== 6 || !D.ha(D.METRI, a[1])) return false;
-      const accesi = [...new Set(a[5] ? a[5].split('_') : [])];
-      if (!accesi.every((id) => D.ha(D.FRASI, id) || D.ha(D.VOCI, id))) return false;
+      const accesi = [...new Set(a[5] ? a[5].split('_') : [])].filter((id) => D.ha(D.FRASI, id) || D.ha(D.VOCI, id));      // chi non c'è più si salta
       Object.assign(orchestra, { bpm: Math.round(num(a[2], 180, 50)), swing: num(a[3], 20) / 20, eco: num(a[4], 20) / 20, metro: +a[1], accesi });
       rifaiOrchestra(); return true;
     } catch (e) { return false; }
