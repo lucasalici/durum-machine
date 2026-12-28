@@ -19,19 +19,19 @@
     { id: 'tarantella', nome: 'Tarantella', dove: 'Calabria e Sicilia', bpm: 144, spb: 3, gruppi: G3, tracce: [
       ['tamburello.basso', 'X.....X.....'], ['tamburello.acuto', '..xx.x..xx.x'], ['tamburello.sonagli', 'oooxoooooxoo'], ['marranzano.basso', 'X..o..X..o..'],
       ['marranzano.alto', '..xx.x..xx.x'], ['cucchiai.colpo', 'x.xx.xx.xx.x'], ['cupacupa.giu', 'x.....x.....'], ['botte.fondo', 'x........x..']] },
-    { id: 'carnevale', nome: 'Carnevale', dove: 'Barbagia e Campania', bpm: 88, spb: 4, gruppi: G4, tracce: [
+    { id: 'carnevale', nome: 'Campanacci e botti', dove: 'Mamoiada e Macerata Campania', bpm: 88, spb: 4, gruppi: G4, tracce: [
       ['campanacci.gravi', 'X...x...X...x...'], ['campanacci.acuti', '..o...o...o...o.'], ['botte.fondo', 'X..x..x.X..x.x..'], ['botte.falce', '....x.......x..o'],
       ['grancassa.colpo', 'X.......X.......'], ['setaccio.scossa', 'o.o.o.o.o.o.o.o.'], ['tamboril.bordo', '..xx..x...xx..xx'], ['zambomba.giu', '......x.......x.']] },
     { id: 'banda', nome: 'Banda di paese', dove: 'Puglia, Sicilia, Malta', bpm: 116, spb: 4, gruppi: G4, tracce: [
       ['grancassa.colpo', 'X.......X.......'], ['grancassa.piatti', '....x.......x...'], ['tamboril.colpo', 'X.xxx.xxX.xxxxxx'], ['tamboril.bordo', '....x.......x...'],
       ['naqqara.grave', 'x.......x...x...'], ['naqqara.acuta', '............x.x.'], ['pandereta.sonagli', '..o...o...o...o.'], ['cucchiai.colpo', '................']] },
-    { id: 'rumba', nome: 'Rumba flamenca', dove: 'Catalogna e Andalusia', bpm: 104, spb: 4, gruppi: G4, tracce: [
+    { id: 'rumba', nome: 'Rumba flamenca', dove: 'Andalusia', bpm: 104, spb: 4, gruppi: G4, tracce: [
       ['cajon.basso', 'X.....x.X.......'], ['cajon.alto', '...x..X....x..X.'], ['palmas.claras', 'x..x..x.x..x..x.'], ['palmas.sordas', '..o.o..o..o.o..o'],
       ['taconeo.tacco', '....x.......x...'], ['taconeo.punta', '.............ooo'], ['nacchere.trillo', '............x...'], ['udu.otre', 'x.........x.....']] },
     { id: 'buleria', nome: 'Bulería', dove: 'Jerez de la Frontera', bpm: 112, spb: 2, gruppi: [3, 3, 2, 2, 2], tracce: [
       ['palmas.claras', 'X..X..X.X.X.'], ['palmas.sordas', '.xx.xx.x.x.x'], ['cajon.basso', 'X.....X.....'], ['cajon.alto', '...X....X.X.'],
       ['taconeo.tacco', 'x..x..x.x.x.'], ['taconeo.punta', '.....o.o.o.o'], ['nacchere.colpo', '.oo.oo......'], ['nacchere.trillo', '...........x']] },
-    { id: 'zambomba', nome: 'Zambomba di Natale', dove: 'Andalusia', bpm: 108, spb: 4, gruppi: G4, tracce: [
+    { id: 'zambomba', nome: 'Festa della zambomba', dove: 'Jerez e Arcos de la Frontera', bpm: 108, spb: 4, gruppi: G4, tracce: [
       ['zambomba.su', 'X.......X.......'], ['zambomba.giu', '....x.......x...'], ['pandereta.colpo', 'X..x..x.X..x..x.'], ['pandereta.sonagli', 'o.o.o.o.o.o.o.oo'],
       ['pandero.mano', 'X.....x.X.......'], ['pandero.mazza', '...xx......xx...'], ['cucchiai.colpo', 'x.xxx.xxx.xxx.xx'], ['palmas.claras', '....x.......x...']] },
     { id: 'maqsum', nome: 'Maqsum', dove: 'Egitto', bpm: 100, spb: 4, gruppi: G4, tracce: [
@@ -40,7 +40,7 @@
     { id: 'saidi', nome: 'Saidi', dove: 'Alto Egitto', bpm: 96, spb: 4, gruppi: G4, tracce: [
       ['darbuka.dum', 'X.....X.X.......'], ['darbuka.tek', '..X.........X...'], ['darbuka.ka', '...oo.....oo..oo'], ['davul.dum', 'X.....x.X.......'],
       ['davul.verga', '..x.x.....x.x.xx'], ['mazhar.dum', 'x.......x.......'], ['mazhar.piatti', '....x.......x...'], ['zill.chiusi', 'x.xxx.xxx.xxx.xx']] },
-    { id: 'malfuf', nome: 'Malfuf', dove: 'Libano, Siria, Palestina', bpm: 112, spb: 4, gruppi: [4, 4, 4, 4], tracce: [
+    { id: 'malfuf', nome: 'Malfuf', dove: 'Egitto e mondo arabo', bpm: 112, spb: 4, gruppi: [4, 4, 4, 4], tracce: [
       ['darbuka.dum', 'X.......X.......'], ['darbuka.tek', '...X..X....X..X.'], ['darbuka.ka', '.oo.oo.o.oo.oo.o'], ['daf.dum', 'X.......X.......'],
       ['daf.anelli', '...x..x....x..x.'], ['riqq.piattini', 'o.o.o.o.o.o.o.o.'], ['tar.tak', '..............xx'], ['palmas.claras', '...x..x....x..x.']] },
     { id: 'ayyub', nome: 'Ayyub', dove: 'Egitto e Turchia', bpm: 92, spb: 4, gruppi: G4, tracce: [
@@ -52,13 +52,13 @@
     { id: 'kalamatianos', nome: 'Kalamatianós', dove: 'Grecia, in sette', bpm: 120, spb: 4, gruppi: [6, 4, 4], tracce: [
       ['toubeleki.dum', 'X.....x.......'], ['toubeleki.tek', '....x.....X.xo'], ['davul.dum', 'X.....x...x...'], ['davul.verga', '..oo....o...oo'],
       ['def.dum', 'x.............'], ['def.sonagli', 'x.o.o.x.o.x.o.'], ['cucchiai.doppio', '..........x...'], ['cucchiai.colpo', 'x...x.x.x.....']] },
-    { id: 'cocek', nome: 'Čoček', dove: 'Balcani', bpm: 124, spb: 4, gruppi: [3, 3, 2, 3, 3, 2], tracce: [
+    { id: 'cocek', nome: 'Čoček in quattro', dove: 'Balcani', bpm: 124, spb: 4, gruppi: [3, 3, 2, 3, 3, 2], tracce: [
       ['davul.dum', 'X..x....X..x....'], ['davul.verga', '..o..ox.o.o..oxo'], ['grancassa.piatti', '......x.......x.'], ['darbuka.dum', 'X.......X..x....'],
       ['darbuka.tek', '...x..X....x..X.'], ['darbuka.ka', '.o..o..o.o..oo.o'], ['def.sonagli', 'x..x..x.x..x..x.'], ['tamboril.colpo', '............xxxx']] },
     { id: 'gnawa', nome: 'Gnawa', dove: 'Marocco', bpm: 112, spb: 3, gruppi: G3, tracce: [
       ['tbal.dum', 'X....xX..x..'], ['tbal.tak', '..xx....x..x'], ['qraqeb.aperte', 'X.xX.xX.xX.x'], ['qraqeb.chiuse', '.o..o..o..o.'],
       ['palmas.claras', '...x.....x..'], ['palmas.sordas', '..o..o..o..o'], ['bendir.dum', 'x.....x.....'], ['tarija.tek', '............']] },
-    { id: 'chaabi', nome: 'Chaabi', dove: 'Marocco e Algeria', bpm: 120, spb: 3, gruppi: G3, tracce: [
+    { id: 'chaabi', nome: 'Chaabi', dove: 'Marocco', bpm: 120, spb: 3, gruppi: G3, tracce: [
       ['derbouka.dum', 'X...x.X.....'], ['derbouka.tek', '..xX.x..xX.x'], ['bendir.dum', 'X.....x.x...'], ['bendir.tak', '...x.....x.x'],
       ['tarija.dum', '..x..x..x..x'], ['tarija.tek', 'x.xx.xx.xx.x'], ['palmas.claras', '...x.....x..'], ['qraqeb.aperte', 'x..x..x..x..']] }
   ];
