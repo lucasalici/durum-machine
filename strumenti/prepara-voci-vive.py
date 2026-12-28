@@ -9,6 +9,10 @@ Serve: numpy, ffmpeg con rubberband.
 546641 seatabay, CC0             https://freesound.org/people/seatabay/sounds/546641/
 126098 xserra, CC BY 4.0         https://freesound.org/people/xserra/sounds/126098/
 cairo  disco del 1909            https://archive.org/details/78_sahil-guefoun-i_cheikh-youssef-el-menialawi-caire_gbia0299355a
+zampogna   disco del 1917        https://archive.org/details/MicheleLentineEAntonioPaparielloPasseggiataZampognaraColumbiaE3759
+stornelli  disco del 1919        https://archive.org/details/OlympiaBalducciAndEvangelistaBerniCanani-StornelliToscani
+taksim     disco del 1920 circa  https://archive.org/details/ElHagIbrahimTaksimVictor67175
+Si preparano solo le voci di cui c'è il file.
 """
 import os, subprocess, sys
 import numpy as np
@@ -24,8 +28,15 @@ TAGLI = {
     'ankara.b': ('126098', 45.6, 50.6, 3, 'highpass=f=90'),
     'cairo.a': ('cairo', 192, 197, -.2, 'highpass=f=180,lowpass=f=5200,afftdn=nf=-28'),
     'cairo.b': ('cairo', 197, 202, -.2, 'highpass=f=180,lowpass=f=5200,afftdn=nf=-28'),
+    'zampognaro.a': ('zampogna', 20, 27, 3.4, 'highpass=f=120,lowpass=f=5200,afftdn=nf=-28'),
+    'zampognaro.b': ('zampogna', 27, 34, 3.4, 'highpass=f=120,lowpass=f=5200,afftdn=nf=-28'),
+    'stornelli.a': ('stornelli', 40, 48, -6, 'highpass=f=120,lowpass=f=5200,afftdn=nf=-28'),
+    'stornelli.b': ('stornelli', 48, 56, -6, 'highpass=f=120,lowpass=f=5200,afftdn=nf=-28'),
+    'taksim.a': ('taksim', 10, 18, 4.6, 'highpass=f=120,lowpass=f=5200,afftdn=nf=-28'),
+    'taksim.b': ('taksim', 18, 26, 4.6, 'highpass=f=120,lowpass=f=5200,afftdn=nf=-28'),
 }
 for nome, (f, da, a, st, filtri) in TAGLI.items():
+    if not os.path.exists(os.path.join(sys.argv[1], f + '.mp3')): continue
     af = filtri + (f',rubberband=pitch={2 ** (st / 12):.6f}:formant=preserved' if st else '')
     r = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(sys.argv[1], f + '.mp3'), '-af', af, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True)
     x = np.frombuffer(r.stdout, '<f4').astype(float)

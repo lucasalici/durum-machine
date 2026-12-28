@@ -65,6 +65,7 @@
     turca: { vivo: true, nome: 'Voce turca', cosa: 'senza strumenti', ogni: 4, vol: .76, disegno: gruppo([32, 24, 19, W]) },
     ankara: { vivo: true, nome: 'Ankara', cosa: 'voce e oud', ogni: 4, vol: .76, disegno: gruppo([32, 24, 19, R]) },
     cairo: { vivo: true, nome: 'Il Cairo', cosa: 'disco del 1909', ogni: 4, vol: .76, disegno: gruppo([32, 24, 19, O]) },
+    stornelli: { vivo: true, nome: 'Stornelli', cosa: 'disco del 1919', ogni: 4, vol: .7, disegno: gruppo([20, 24, 14, O], [45, 24, 14, W]) },
     levante: { nome: 'Levante', cosa: 'una voce', ogni: 4, vol: .62, disegno: gruppo([32, 24, 19, R]) },
     andalusia: { nome: 'Andalusia', cosa: 'una voce', ogni: 4, vol: .62, disegno: gruppo([32, 24, 19, O]) },
     campania: { nome: 'Campania', cosa: 'una voce', ogni: 4, vol: .62, disegno: gruppo([32, 24, 19, W]) },
@@ -98,8 +99,22 @@
         3: ['D.de.fe.d.c.', 'e.dc.eD..r..', 'G.gf.ef.ee.d', 'c.lc.eD..ddd'] },
       disegno: chitarra(tratto('M37 21L56 9L59 16', 'none', B, 5) + tratto('M40 18C36 8 22 7 13 16C3 26 6 40 17 42C29 44 42 34 40 18Z', O, B, 3) + `<circle cx="25" cy="25" r="5.5" fill="${B}"/>` + tratto('M12 31L18 38', 'none', R, 3.4) + tratto('M15 34L54 10', 'none', W, 1.8)) }
   };
+  D.MELODIE.contrabbasso = { nome: 'Contrabbasso', cosa: 'pizzicato', vol: .8, ruolo: 'b',
+    note: { d: 're', f: 'fa', g: 'sol', a: 'la', b: 'sib', c: 'do', h: 'alta' },
+    frasi: { 4: ['D...a..dD...a.c.', 'D...a..dh...c.a.', 'F...c..fG...g.a.', 'A...a..gD...d...'],
+      3: ['D..a..D..a.c', 'D..a..h..c.a', 'F..c..G..g.a', 'A..a.gD..d..'] },
+    disegno: chitarra(tratto('M32 2V16M32 42V47', 'none', B, 4) + tratto('M32 13C23 13 21 19 25 24C19 27 19 42 32 42C45 42 45 27 39 24C43 19 41 13 32 13Z', '#C98A0B', B, 3) + tratto('M32 6V39', 'none', W, 2) + tratto('M27 36H37', 'none', B, 2.6)) };
+  D.MELODIE.organetto = { nome: 'Organetto', cosa: 'fisarmonica a bottoni', vol: .62, ruolo: 'm',
+    note: { d: 're', f: 'fa', g: 'sol', a: 'la', b: 'sib', c: 'do', h: 'alta' },
+    frasi: { 4: ['H.ahc.h.a.g.f.g.', 'A.a.g.a.b.a.g.f.', 'H.ahc.h.a.g.f.g.', 'A.g.f.g.D...d.d.'],
+      3: ['Hahch.agfgag', 'AaagabAgfg..', 'Hahch.agfgag', 'Agfgf.D..d..'] },
+    disegno: chitarra(tratto('M19 10H45V38H19Z', R, B, 3) + tratto('M25 10V38M32 10V38M39 10V38', 'none', W, 2) + tratto('M8 8H19V40H8ZM45 8H56V40H45Z', O, B, 3) + [15, 24, 33].map((y) => `<circle cx="13.5" cy="${y}" r="2.2" fill="${B}"/><circle cx="50.5" cy="${y}" r="2.2" fill="${B}"/>`).join('')) };
   D.VOCI.ney = { fiato: true, nome: 'Ney', cosa: 'flauto di canna', ogni: 4, vol: .62,
     disegno: chitarra(tratto('M9 40L55 8', 'none', B, 10) + tratto('M9 40L55 8', 'none', O, 5) + tratto('M50 11.5L55 8', 'none', R, 5) + [[17, 34.4], [23, 30.3], [30, 25.4], [36, 21.2], [42, 17]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="1.7" fill="${B}"/>`).join('')) };
+  // Dai dischi a 78 giri: entrano in Sperimenta con gli strumenti e respirano come il ney. Hanno un tempo loro.
+  D.VOCI.zampognaro = { fiato: true, nome: 'Zampognari', cosa: 'disco del 1917', ogni: 4, vol: .6, disegno: D.BORDONI.zampogna.disegno };
+  D.VOCI.taksim = { fiato: true, nome: 'Taksim', cosa: 'disco del 1920', ogni: 4, vol: .66,
+    disegno: chitarra(`<circle cx="32" cy="24" r="21" fill="${B}"/><circle cx="32" cy="24" r="8" fill="${O}"/><circle cx="32" cy="24" r="2" fill="${B}"/>` + tratto('M20 18Q23 12 30 10', 'none', W, 2)) };
   for (const id in D.VOCI) for (const f of D.VOCI[id].frasi === 1 ? ['a'] : ['a', 'b']) D.SUONI['voce.' + id + '.' + f] = { id, nome: D.VOCI[id].nome, colpo: f, ruolo: 'voce', vol: D.VOCI[id].vol, voce: true };
   for (const id in D.MELODIE) { const m = D.MELODIE[id]; for (const k of Object.values(m.note).concat(m.pelle || [])) D.SUONI[id + '.' + k] = { id, nome: m.nome, colpo: k, ruolo: m.ruolo, vol: m.vol, melodia: true }; }
   // Una frase scritta a lettere diventa una traccia per nota, lunga quanto tutta la frase. La chiave in comune fa tacere la nota di prima.

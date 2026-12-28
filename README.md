@@ -21,9 +21,9 @@ Gli otto tasti sono otto strumenti. Toccandone uno compare la sua spiga, dove og
 
 La seconda vista ha tutti i 37 strumenti, divisi per sponda del Mediterraneo. Si tocca uno strumento per accenderlo, si ritocca per spegnerlo: entra ed esce sempre a tempo, con una frase sua. Le frasi sono scritte sia in 4/4 sia in 12/8.
 
-In cima c'è una sezione facoltativa, le voci: undici canti da aggiungere ai tamburi. Cinque sono registrazioni dal vivo, sei hanno melodie scritte per questa macchina.
+In cima c'è una sezione facoltativa, le voci: dodici canti da aggiungere ai tamburi. Sei sono registrazioni, sei hanno melodie scritte per questa macchina.
 
-Sotto le voci c'è un bordone di zampogna: un re tenuto, che lega voci e tamburi. Accanto ci sono tre strumenti melodici, guembri, oud e ney, con frasi già scritte in re e nella stessa scala. Guembri e oud seguono il tempo nota per nota, il ney entra a inizio giro e poi respira.
+Sotto le voci c'è un bordone di zampogna: un re tenuto, che lega voci e tamburi. Accanto ci sono gli strumenti di basso e melodia, guembri, contrabbasso, oud, organetto e ney, con frasi già scritte in re e nella stessa scala. Guembri, contrabbasso, oud e organetto seguono il tempo nota per nota, il ney entra a inizio giro e poi respira.
 
 I colpi non sono mai identici: forza, intonazione e tempo cambiano di poco a ogni giro. Gli strumenti sono distribuiti tra sinistra e destra, con i bassi al centro. Ogni quattro giri un tamburo fa una breve variazione, che si può spegnere in Tempo.
 
@@ -58,6 +58,14 @@ Voci registrate dal vivo, tagliate e portate in re dove serve:
 - Ankara, voce e oud di Asim Tokel: [xserra](https://freesound.org/people/xserra/sounds/126098/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Il Cairo, Youssef El Menialawi: [disco a 78 giri del 1909](https://archive.org/details/78_sahil-guefoun-i_cheikh-youssef-el-menialawi-caire_gbia0299355a), da Internet Archive
 
+Tre pezzi vengono da dischi a 78 giri su Internet Archive, tagliati, ripuliti e portati in re:
+
+- [Zampogna e ciaramella](https://archive.org/details/MicheleLentineEAntonioPaparielloPasseggiataZampognaraColumbiaE3759), Michele Lentine e Antonio Papariello, 1917
+- [Stornelli toscani](https://archive.org/details/OlympiaBalducciAndEvangelistaBerniCanani-StornelliToscani), Olympia Balducci ed Evangelista Berni Canani, 1919
+- [Taksim](https://archive.org/details/ElHagIbrahimTaksimVictor67175), El Hag Ibrahim, circa 1920
+
+Contrabbasso ([D. Smolken](https://github.com/sfzinstruments/dsmolken.double-bass), CC0) e organetto (fisarmonica a bottoni Hohner registrata da Jeff Stauffer, [FreePats](https://github.com/freepats/button-accordion-HN), CC0) sono note vere, portate sull'altezza giusta con `strumenti/prepara-basso-organetto.py`.
+
 Le altre sei voci sono di cantanti professionisti e vengono dal dataset [VocalSet](https://zenodo.org/records/10200775), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sono modificate: le melodie sono scritte per questa macchina e l'intonazione è stata spostata per cantarle. I nomi dei luoghi indicano la scala a cui si ispirano, non la provenienza di chi canta.
 
 Guembri, oud e ney partono da note vere, intonate e tagliate; le frasi sono scritte per questa macchina. Il secondo grado della scala sta a metà tra mi bemolle e mi.
@@ -70,6 +78,8 @@ Guembri, oud e ney partono da note vere, intonate e tagliate; le frasi sono scri
 I ritmi sono scritti per questa macchina e si ispirano alla tradizione. Non sono trascrizioni.
 
 I caratteri sono Chango e Gabarito, con licenza OFL (testi nella cartella `fonts`).
+
+Autori, fonti, licenze e modifiche di ogni suono sono nella [pagina dei crediti](https://lucasalici.github.io/durum-machine/crediti.html).
 
 ## La filosofia
 
