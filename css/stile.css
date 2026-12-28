@@ -38,7 +38,8 @@ h1{flex:1;font-size:clamp(19px,6vw,27px);white-space:nowrap}
 .voce-orchestra{display:grid;justify-items:center;align-content:center;gap:4px;min-height:92px;padding:7px 2px;border-radius:6px;background:var(--chiaro)}
 .voce-orchestra svg{height:46px;width:100%}
 .voce-orchestra b{font-size:13px;line-height:1.05;font-weight:700;text-align:center;max-width:100%}
-.voce-orchestra[aria-pressed=true]{background:var(--bianco);box-shadow:0 0 0 4px var(--cobalto)}
+.voce-orchestra[aria-pressed=true]{background:var(--cobalto);color:var(--bianco)}
+.voce-orchestra[aria-pressed=true] svg{width:60px;background:var(--bianco);border-radius:8px}
 .voce-orchestra[aria-pressed=true].colpo{background:var(--rosso);color:var(--bianco)}
 
 /* Gli accesi: due file in vista, la terza fa capolino e si scorre */
@@ -74,7 +75,7 @@ h1{flex:1;font-size:clamp(19px,6vw,27px);white-space:nowrap}
 
 /* Lo strumento scelto e la sua spiga */
 #banco{display:grid;gap:clamp(4px,1dvh,10px)}
-#scelto{position:relative;display:flex;align-items:center;gap:12px;height:44px}
+#scelto{display:flex;align-items:center;gap:12px;height:44px}
 #cambia{flex:0 1 auto;text-align:left;line-height:1.15;min-height:44px}
 #cambia b{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cambia span{font-size:14px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
@@ -84,6 +85,8 @@ h1{flex:1;font-size:clamp(19px,6vw,27px);white-space:nowrap}
 #spiga{position:relative;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,68px);grid-template-rows:repeat(2,clamp(58px,10.5dvh,84px));touch-action:none}
 #spiga::before{content:"";position:absolute;left:0;right:-12px;top:calc(50% - 2px);height:4px;background:var(--ombra);border-radius:2px}
 .chicco{position:relative;touch-action:none}
+.chicco .battito{position:absolute;left:0;top:-2px;font-style:normal;font-weight:700;font-size:13px;line-height:1;pointer-events:none}
+.chicco.giu .battito{top:auto;bottom:-2px}
 .chicco svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 .chicco .corpo-chicco{fill:var(--chiaro);transform-box:fill-box;transform-origin:50% 100%;transition:transform .12s}
 .chicco.giu .corpo-chicco{transform-origin:50% 0}
@@ -97,13 +100,12 @@ h1{flex:1;font-size:clamp(19px,6vw,27px);white-space:nowrap}
 .chicco.ora:not([data-f="0"]) .corpo-chicco{fill:var(--rosso)}
 
 #comandi{position:relative;display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:center;justify-items:center}
-.sperimenta #comandi{grid-template-columns:1.35fr 1fr 84px 1fr 1fr}
-.sperimenta #nome-mescola{font-size:13px}
 /* Gli inviti del primo uso: un fumetto con la punta in giù, sopra ciò che va toccato */
 .invito{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:100%;background:var(--cobalto);color:var(--bianco);border-radius:22px;padding:9px 16px;font-weight:700;font-size:15px;line-height:1.2;text-align:center;z-index:2;animation:chiama 1.6s ease-in-out infinite}
 .invito::after{content:"";position:absolute;left:50%;top:100%;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:var(--cobalto)}
 #invito-suona{pointer-events:none}
-#scelto #invito-spiga{bottom:6px;color:var(--bianco);width:max-content;min-height:36px}
+#comandi #invito-spiga:not([hidden]){display:block;width:max-content;min-height:44px;font-size:15px;line-height:1.2}
+#invito-spiga::after{top:auto;bottom:100%;border:8px solid transparent;border-top:0;border-bottom-color:var(--cobalto)}
 @keyframes chiama{50%{margin-bottom:5px}}
 #comandi button{display:grid;justify-items:center;align-content:center;gap:3px;font-size:14px;min-height:56px;width:100%;line-height:1}
 #comandi #suona{width:76px;height:76px;border-radius:50%;background:var(--rosso);color:var(--bianco)}
@@ -168,7 +170,11 @@ a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
   #spiga{grid-template-rows:repeat(2,clamp(46px,17dvh,110px))}
   .tasto svg{max-height:120px}
 }
-@media (max-width:350px){.tasto b,.tasto b small,.voce-orchestra b,#comandi button{font-size:12px}#viste button{font-size:16px}#comandi{grid-template-columns:1fr 1fr 78px 1fr 1fr}.sperimenta #comandi{grid-template-columns:1.4fr 1fr 72px 1fr 1fr}.sperimenta #nome-mescola{font-size:11px}}
+@media (max-width:350px){.tasto b,.tasto b small,.voce-orchestra b,#comandi button{font-size:12px}#viste button{font-size:16px}#comandi{grid-template-columns:1fr 1fr 78px 1fr 1fr}}
+/* Schermi bassi in verticale: gli accesi in una fila sola, da scorrere di lato */
+@media (max-height:620px) and (max-aspect-ratio:11/10),(max-height:620px) and (max-width:559px){#accesi{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 18px)/3.35);max-height:none;overflow-x:auto;overflow-y:hidden}}
+/* In verticale i comandi restano fermi anche quando la striscia sparisce */
+@media (max-aspect-ratio:11/10),(max-width:559px){.sperimenta #comandi{grid-row:4}}
 /* Schermi bassi: i due modi prendono il posto del titolo */
 @media (max-height:620px){h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#viste{order:0;flex:1 1 0}#viste button{font-size:17px}}
 @media (min-width:560px){#s-voci{grid-template-columns:repeat(6,1fr)}}
@@ -180,6 +186,6 @@ a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
 .tv #orchestra{padding:10px}
 .tv *{transition:none!important}
 .tv .tasto.colpo svg{transform:none}
-@media (max-height:430px){#ritmo{height:46px}#comandi #suona{width:60px;height:60px}#comandi button{min-height:48px}#comandi,.sperimenta #comandi{grid-template-columns:1.35fr 1fr 66px 1fr 1fr}}
+@media (max-height:430px){#ritmo{height:46px}#comandi #suona{width:60px;height:60px}#comandi button{min-height:48px}#comandi{grid-template-columns:1fr 1fr 66px 1fr 1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.tasto.colpo svg{transform:none}}
 .prova{margin:0 0 10px}

@@ -88,6 +88,7 @@
       b.style.gridColumn = (i % meta) + 1; b.style.gridRow = giu ? 2 : 1;
       // Il chicco si appoggia allo stelo e si inclina nel verso della lettura.
       b.innerHTML = `<svg viewBox="0 5 36 65" aria-hidden="true" focusable="false"><g transform="${giu ? 'translate(0 75) scale(1 -1)' : ''}"><g transform="rotate(17 12 70)"><path class="resta" d="M15 14L17 -3"/><path class="corpo-chicco" d="M14 69C1 57 0 32 15 14C29 32 28 57 14 69Z"/></g></g></svg>`;
+      if (capi.has(i)) b.append(crea('i', 'battito', String([...capi].filter((c) => c <= i).length)));
       return b;
     });
     box.replaceChildren(...celle);
@@ -160,6 +161,9 @@
   let spegni = 0;
   function avvisa(testo, indietro) {
     const a = $('avviso'); a.hidden = false; a.firstChild.textContent = testo;
+    // In Sperimenta l'avviso sta sopra i comandi, vicino al dito; altrimenti in cima.
+    const c = $('comandi').getBoundingClientRect(), giu = vista === 'sperimenta' && !D.TV && c.top > innerHeight / 2;
+    a.style.top = giu ? 'auto' : ''; a.style.bottom = giu ? innerHeight - c.top + 8 + 'px' : '';
     a.lastChild.hidden = !indietro; a.lastChild.onclick = () => { a.hidden = true; if (typeof indietro === 'function') indietro(); else { D.stato = indietro; mostraTutto(); } };
     clearTimeout(spegni); spegni = setTimeout(() => { a.hidden = true; }, 5000);
   }
@@ -331,6 +335,7 @@
     orchestra.accesi = acceso ? orchestra.accesi.filter((x) => x !== id) : orchestra.accesi.concat(id);
     rifaiOrchestra(); ricorda();
     if (acceso) { if (D.VOCI[id]) { S.zitta(id); smetti(id); } return; }
+    strisce[id].scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (!S.attivo()) return suona();
     if (!await S.prepara(D.VOCI[id] ? D.frasiDi([{ id }]) : orchestra.tracce.filter((t) => t.id === id).map((t) => t.s))) avvisa('Il suono non si carica. Controlla la connessione.');
   }
@@ -363,7 +368,7 @@
     $('sala').hidden = $('metro').hidden = !s;
     mostraAccesi();
     $('nome-svuota').textContent = s ? 'Spegni' : 'Svuota';
-    $('nome-mescola').textContent = s ? 'Sorprendimi' : 'Mescola';
+    $('nome-mescola').textContent = s ? 'Sorpresa' : 'Mescola';
     $('v-componi').setAttribute('aria-pressed', !s); $('v-sperimenta').setAttribute('aria-pressed', s);
     if (altra) { $('avviso').hidden = true; celle.forEach((c) => c.classList.remove('ora')); ultimo = -1; if (S.attivo()) S.daCapo(); }
     S.eco(D.inScena().eco); inviti(); mostraTempo(); ricorda();
