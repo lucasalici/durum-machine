@@ -25,7 +25,7 @@
       if (a[0] !== '1' || !r || a.length !== 13) return null;
       const n = D.totale(r), num = (x, min, max) => { const v = Number(x); if (!(v >= min && v <= max)) throw 0; return v; };
       return { ritmo: r.id, bpm: Math.round(num(a[2], 50, 180)), spb: r.spb, gruppi: r.gruppi, swing: num(a[3], 0, 20) / 20, eco: num(a[4], 0, 20) / 20,
-        tracce: a.slice(5).map((t) => { const [s, p, v, m] = t.split('_'); if (!D.ha(D.SUONI, s) || D.SUONI[s].voce || p.length !== n || !/^[0-3]+$/.test(p)) throw 0; return { s, p: [...p].map(Number), v: num(v, 0, 28) / 20, muto: m === '1' }; }) };
+        tracce: a.slice(5).map((t) => { const [s, p, v, m] = t.split('_'); if (!D.ha(D.SUONI, s) || D.SUONI[s].voce || D.SUONI[s].melodia || p.length !== n || !/^[0-3]+$/.test(p)) throw 0; return { s, p: [...p].map(Number), v: num(v, 0, 28) / 20, muto: m === '1' }; }) };
     } catch (e) { return null; }
   }
   let attesa = 0;
@@ -34,7 +34,7 @@
     try {
       const a = decodeURIComponent(testo).split('~'), num = (x, max, min) => { const v = Number(x); if (!(v >= (min || 0) && v <= max)) throw 0; return v; };
       if (a[0] !== '2' || a.length !== 6 || !D.ha(D.METRI, a[1])) return false;
-      const accesi = [...new Set(a[5] ? a[5].split('_') : [])].filter((id) => D.ha(D.FRASI, id) || D.ha(D.VOCI, id) || D.ha(D.BORDONI, id));      // chi non c'è più si salta
+      const accesi = [...new Set(a[5] ? a[5].split('_') : [])].filter((id) => D.ha(D.FRASI, id) || D.ha(D.VOCI, id) || D.ha(D.BORDONI, id) || D.ha(D.MELODIE, id));      // chi non c'è più si salta
       Object.assign(orchestra, { bpm: Math.round(num(a[2], 180, 50)), swing: num(a[3], 20) / 20, eco: num(a[4], 20) / 20, metro: +a[1], accesi });
       rifaiOrchestra(); return true;
     } catch (e) { return false; }
@@ -181,7 +181,7 @@
     const p = S.adesso();
     if (p !== ultimo) {
       if (celle[ultimo]) celle[ultimo].classList.remove('ora');
-      if (p >= 0 && vista === 'sperimenta') { for (const t of orchestra.tracce) if (t.p[p]) lampoOrchestra(t.id); }
+      if (p >= 0 && vista === 'sperimenta') { for (const t of orchestra.tracce) if (S.suona(t)) lampoOrchestra(t.id); }
       else if (celle[p]) { celle[p].classList.add('ora'); D.stato.tracce.forEach((t, i) => { if (t.p[p] && !t.muto) lampo(i); }); }
       ultimo = p;
     }
@@ -224,7 +224,7 @@
     if (vista === 'sperimenta') return mescolaOrchestra();
     const prima = copia(D.stato), usati = new Set(), tutti = Object.keys(D.SUONI);
     const nuovi = prima.tracce.map((t) => {
-      const liberi = tutti.filter((s) => D.SUONI[s].ruolo === D.SUONI[t.s].ruolo && s !== t.s && !usati.has(s)), s = liberi[Math.floor(Math.random() * liberi.length)];
+      const liberi = tutti.filter((s) => !D.SUONI[s].melodia && D.SUONI[s].ruolo === D.SUONI[t.s].ruolo && s !== t.s && !usati.has(s)), s = liberi[Math.floor(Math.random() * liberi.length)];
       usati.add(s); return s;
     });
     if (S.attivo()) await S.prepara(nuovi);
@@ -249,12 +249,12 @@
       voci[id] = b; $('orchestra').append(b);
     }
   }
-  // Il bordone sta subito sotto le voci, prima dei tamburi.
-  const primaSponda = $('orchestra').querySelector('h2');
-  $('orchestra').insertBefore(crea('h2', '', 'Bordone'), primaSponda);
-  for (const id in D.BORDONI) {
-    const b = crea('button', 'voce-orchestra'), v = D.BORDONI[id], n = crea('b', '', v.nome); b.type = 'button';
-    n.append(crea('small', '', v.cosa)); b.innerHTML = v.disegno; b.append(n); b.setAttribute('aria-pressed', 'false');
+  // Bordone e melodie stanno subito sotto le voci, prima dei tamburi.
+  const primaSponda = $('orchestra').querySelector('h2'), eFiato = (id) => D.VOCI[id].fiato;
+  $('orchestra').insertBefore(crea('h2', '', 'Bordone e melodie'), primaSponda);
+  for (const [id, v] of [...Object.entries(D.BORDONI), ...Object.entries(D.MELODIE), ...Object.entries(D.VOCI).filter(([id]) => eFiato(id))]) {
+    const b = crea('button', 'voce-orchestra'), n = crea('b', '', v.nome); b.type = 'button';
+    n.append(crea('small', '', v.cosa)); b.innerHTML = v.disegno; b.append(n); b.setAttribute('aria-label', v.nome + ', ' + v.cosa); b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => tocca(id)); voci[id] = b; $('orchestra').insertBefore(b, primaSponda);
   }
   // Le voci: una sezione facoltativa, chiusa finché non la si accende.
@@ -262,6 +262,7 @@
   $('voci').append(crea('h3', '', 'Registrate dal vivo'));
   let scritte = false;
   for (const id in D.VOCI) {
+    if (eFiato(id)) continue;
     if (!D.VOCI[id].vivo && !scritte) { scritte = true; $('voci').append(crea('h3', '', 'Melodie scritte per Durum Machine')); }
     const b = crea('button', 'voce-orchestra'), v = D.VOCI[id], n = crea('b', '', v.nome); b.type = 'button';
     n.append(crea('small', '', v.cosa)); b.innerHTML = v.disegno; b.append(n); b.setAttribute('aria-label', 'Canto, ' + v.nome + ', ' + v.cosa); b.setAttribute('aria-pressed', 'false');
@@ -270,7 +271,7 @@
   function mostraVoci(si) { conVoci = si; $('voci').hidden = !si; $('interruttore-voci').setAttribute('aria-checked', si); }
   $('interruttore-voci').addEventListener('click', () => {
     mostraVoci(!conVoci);
-    if (!conVoci) { orchestra.voci.forEach((v) => S.zitta(v.id)); orchestra.accesi = orchestra.accesi.filter((id) => !D.VOCI[id]); rifaiOrchestra(); }
+    if (!conVoci) { orchestra.voci.forEach((v) => { if (!eFiato(v.id)) S.zitta(v.id); }); orchestra.accesi = orchestra.accesi.filter((id) => !D.VOCI[id] || eFiato(id)); rifaiOrchestra(); }
     else S.precarica(D.frasiDi(Object.keys(D.VOCI).map((id) => ({ id }))));
     ricorda();
   });
@@ -281,7 +282,7 @@
     orchestra.spb = m.spb; orchestra.gruppi = m.gruppi; orchestra.tracce = D.tracceDi(orchestra.accesi, orchestra.metro);
     orchestra.bordoni = orchestra.accesi.filter((id) => D.BORDONI[id]);
     orchestra.voci = orchestra.accesi.filter((id) => D.VOCI[id]).map((id) => orchestra.voci.find((v) => v.id === id) || { id });
-    if (orchestra.voci.length && !conVoci) mostraVoci(true);
+    if (orchestra.voci.some((v) => !eFiato(v.id)) && !conVoci) mostraVoci(true);
     for (const id in voci) voci[id].setAttribute('aria-pressed', orchestra.accesi.includes(id));
     $('nome-metro').textContent = m.nome;
   }
@@ -303,7 +304,7 @@
     const ruoli = [['tammorra', 'cajon', 'davul', 'darbuka', 'mazhar', 'bendir', 'derbouka', 'tbal', 'tar', 'grancassa', 'botte', 'daf', 'pandero', 'toubeleki', 'udu'],
       ['tamburello', 'marranzano', 'putipu', 'cupacupa', 'zambomba', 'palmas', 'taconeo', 'tamboril', 'riqq', 'def', 'tarija', 'naqqara', 'triccheballacche'],
       ['scetavajasse', 'cucchiai', 'campanacci', 'setaccio', 'nacchere', 'pandereta', 'zill', 'qraqeb', 'cuica']];
-    cambiaOrchestra(ruoli.flatMap((r) => { const a = r.slice(), i = a.splice(Math.floor(Math.random() * a.length), 1)[0]; return [i, a[Math.floor(Math.random() * a.length)]]; }).concat(orchestra.voci.map((v) => v.id), orchestra.bordoni), 'Sei strumenti a caso');
+    cambiaOrchestra(ruoli.flatMap((r) => { const a = r.slice(), i = a.splice(Math.floor(Math.random() * a.length), 1)[0]; return [i, a[Math.floor(Math.random() * a.length)]]; }).concat(orchestra.accesi.filter((id) => D.VOCI[id] || D.BORDONI[id] || D.MELODIE[id])), 'Sei strumenti a caso');
     if (!S.attivo()) suona();
   }
   $('metro').addEventListener('click', () => { orchestra.metro = orchestra.metro === 4 ? 3 : 4; rifaiOrchestra(); mostraTempo(); S.riallinea(); ricorda(); });

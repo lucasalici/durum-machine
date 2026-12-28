@@ -23,7 +23,7 @@ La seconda vista ha tutti i 37 strumenti, divisi per sponda del Mediterraneo. Si
 
 In cima c'è una sezione facoltativa, le voci: undici canti da aggiungere ai tamburi. Cinque sono registrazioni dal vivo, sei hanno melodie scritte per questa macchina.
 
-Sotto le voci c'è un bordone di zampogna: un re tenuto, che lega voci e tamburi.
+Sotto le voci c'è un bordone di zampogna: un re tenuto, che lega voci e tamburi. Accanto ci sono tre strumenti melodici, guembri, oud e ney, con frasi già scritte in re e nella stessa scala. Guembri e oud seguono il tempo nota per nota, il ney entra a inizio giro e poi respira.
 
 I colpi non sono mai identici: forza, intonazione e tempo cambiano di poco a ogni giro. Gli strumenti sono distribuiti tra sinistra e destra, con i bassi al centro. Ogni quattro giri un tamburo fa una breve variazione, che si può spegnere in Tempo.
 
@@ -37,10 +37,11 @@ HTML, CSS e JavaScript, senza librerie e senza niente da compilare. Il suono pas
 
 - `js/strumenti.js`: gli strumenti, i loro disegni e i volumi
 - `js/ritmi.js`: i 18 ritmi, scritti come testo (`X..x..X.`)
-- `js/orchestra.js`: le frasi degli strumenti in Sperimenta
+- `js/orchestra.js`: le frasi degli strumenti in Sperimenta, melodie comprese
 - `js/suono.js`: il motore audio
 - `js/app.js`: la pagina
 - `strumenti/prepara-voci.py` e `strumenti/prepara-voci-vive.py`: come sono state ricavate le voci della cartella `voci`
+- `strumenti/prepara-melodie.py`: come sono stati ricavati guembri, oud e ney
 - `strumenti/prepara-suoni.py`: come sono stati ricavati i suoni della cartella `suoni`
 
 Per GitHub Pages: Settings > Pages > Deploy from a branch > main, cartella / (root).
@@ -59,6 +60,13 @@ Voci registrate dal vivo, tagliate e portate in re dove serve:
 
 Le altre sei voci sono di cantanti professionisti e vengono dal dataset [VocalSet](https://zenodo.org/records/10200775), licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sono modificate: le melodie sono scritte per questa macchina e l'intonazione è stata spostata per cantarle. I nomi dei luoghi indicano la scala a cui si ispirano, non la provenienza di chi canta.
 
+Guembri, oud e ney partono da note vere, intonate e tagliate; le frasi sono scritte per questa macchina. Il secondo grado della scala sta a metà tra mi bemolle e mi.
+
+- Guembri: [thomprim](https://freesound.org/people/thomprim/sounds/403969/), CC0
+- Oud, suonato da Hamza Zeytinoglu a Istanbul: [xserra](https://freesound.org/people/xserra/sounds/115399/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modificato
+- Oud, la nota più bassa: [hammondman](https://freesound.org/people/hammondman/sounds/172684/), CC0
+- Ney: [avnonsen](https://freesound.org/people/avnonsen/sounds/440817/), CC0
+
 I ritmi sono scritti per questa macchina e si ispirano alla tradizione. Non sono trascrizioni.
 
 I caratteri sono Chango e Gabarito, con licenza OFL (testi nella cartella `fonts`).
@@ -73,6 +81,6 @@ Le AI mi servono per provare, discutere e costruire.
 
 ## Licenza
 
-Tutti i diritti riservati. Il codice si può leggere su GitHub, ma codice, grafica e ritmi non si possono copiare né riutilizzare senza il mio permesso. Fanno eccezione le registrazioni della Versilian Community Sample Library (CC0), le voci (con le licenze indicate sopra) e i caratteri (OFL), che hanno le licenze dei loro autori.
+Tutti i diritti riservati. Il codice si può leggere su GitHub, ma codice, grafica e ritmi non si possono copiare né riutilizzare senza il mio permesso. Fanno eccezione le registrazioni della Versilian Community Sample Library (CC0), le voci e le note di guembri, oud e ney (con le licenze indicate sopra) e i caratteri (OFL), che hanno le licenze dei loro autori.
 
 Un progetto di [Luca Salici](https://www.lucasalici.it/).

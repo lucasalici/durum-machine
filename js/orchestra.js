@@ -72,7 +72,6 @@
     sardegna: { nome: 'Sardegna', cosa: 'quattro voci', ogni: 3, vol: .5, disegno: gruppo([21, 13, 10, O], [43, 13, 10, W], [11, 33, 10, W], [32, 34, 11, R]) },
     maghreb: { nome: 'Maghreb', cosa: 'un coro', ogni: 2, vol: .56, disegno: gruppo([32, 12, 9.5, R], [13, 18, 9.5, O], [51, 18, 9.5, W], [22, 36, 9.5, W], [42, 36, 9.5, O]) }
   };
-  for (const id in D.VOCI) for (const f of D.VOCI[id].frasi === 1 ? ['a'] : ['a', 'b']) D.SUONI['voce.' + id + '.' + f] = { id, nome: D.VOCI[id].nome, colpo: f, ruolo: 'voce', vol: D.VOCI[id].vol, voce: true };
   // I bordoni: note tenute, sotto a tutto il resto. Ogni canna: [frequenza, forza]. Re come le voci e il marranzano.
   D.BORDONI = {
     zampogna: { nome: 'Zampogna', cosa: 'una nota tenuta', vol: .62, canne: [[73.5, .7], [146.75, 1], [220.25, .5]],
@@ -81,11 +80,41 @@
         `<path d="M17 20C18 8 34 4 46 9C58 14 58 28 47 31C35 34 17 33 17 20Z" fill="${O}" stroke="${B}" stroke-width="3" stroke-linejoin="round"/>` +
         `<path d="M44 9L52 2" fill="none" stroke="${R}" stroke-width="4" stroke-linecap="round"/><path d="M26 15Q36 10 46 16" fill="none" stroke="${R}" stroke-width="2.6" stroke-linecap="round"/></svg>` }
   };
+  /* Le melodie. Guembri e oud suonano nota per nota, a tempo, con frasi di quattro giri; il ney ha due frasi intere e respira come le voci.
+     Tutti e tre stanno nella stessa scala: re, mi calante (a metà tra mi bemolle e mi), fa, sol, la, si bemolle, do.
+     Ogni lettera è una nota, maiuscola se è forte, punto = la nota di prima continua. Una nota nuova ferma quella che suona. */
+  const chitarra = (t) => '<svg viewBox="0 0 64 48" aria-hidden="true" focusable="false">' + t + '</svg>';
+  const tratto = (d, f, s, w) => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  D.MELODIE = {
+    guembri: { nome: 'Guembri', cosa: 'basso gnawa', vol: .78, ruolo: 'b',
+      note: { d: 're', f: 'fa', g: 'sol', a: 'la', c: 'do', h: 'alta' }, pelle: 'pelle',
+      frasi: { 4: ['D..d..f.g.h.f.d.', 'D..d..f.g..a.gf.', 'D..d..f.g.h.f.d.', 'C..a..g.f.h.f.d.'],
+        3: ['D.df.gh.f.d.', 'D.df.ga.gf..', 'D.df.gh.f.d.', 'C.ag.fh.f.d.'] },
+      colpi: { 4: ['.o..x....o.ox..o'], 3: ['...o...x...o'] },
+      disegno: chitarra(tratto('M33 20L58 7', 'none', B, 4.5) + tratto('M8 25L32 13Q36 12 38 16L41 23Q42 27 39 29L15 41Q11 42 9 38L6 31Q5 27 8 25Z', '#C98A0B', B, 3) + tratto('M12 28L34 17L37 24L15 36Z', W, B, 2) + tratto('M14 32L57 8.5', 'none', R, 1.8) + tratto('M55 8V16M59 7V14', 'none', O, 2.6)) },
+    oud: { nome: 'Oud', cosa: 'liuto arabo', vol: .78, ruolo: 'm',
+      note: { r: 'basso', l: 'la', b: 'sib', c: 'do', d: 're', e: 'mi', f: 'fa', g: 'sol' },
+      frasi: { 4: ['D..dd.e.f...e.d.', 'c..dd.e.D...r.r.', 'G..gf.e.f.fee.d.', 'c.b.l.c.D...ddD.'],
+        3: ['D.de.fe.d.c.', 'e.dc.eD..r..', 'G.gf.ef.ee.d', 'c.lc.eD..ddd'] },
+      disegno: chitarra(tratto('M37 21L56 9L59 16', 'none', B, 5) + tratto('M40 18C36 8 22 7 13 16C3 26 6 40 17 42C29 44 42 34 40 18Z', O, B, 3) + `<circle cx="25" cy="25" r="5.5" fill="${B}"/>` + tratto('M12 31L18 38', 'none', R, 3.4) + tratto('M15 34L54 10', 'none', W, 1.8)) }
+  };
+  D.VOCI.ney = { fiato: true, nome: 'Ney', cosa: 'flauto di canna', ogni: 4, vol: .62,
+    disegno: chitarra(tratto('M9 40L55 8', 'none', B, 10) + tratto('M9 40L55 8', 'none', O, 5) + tratto('M50 11.5L55 8', 'none', R, 5) + [[17, 34.4], [23, 30.3], [30, 25.4], [36, 21.2], [42, 17]].map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="1.7" fill="${B}"/>`).join('')) };
+  for (const id in D.VOCI) for (const f of D.VOCI[id].frasi === 1 ? ['a'] : ['a', 'b']) D.SUONI['voce.' + id + '.' + f] = { id, nome: D.VOCI[id].nome, colpo: f, ruolo: 'voce', vol: D.VOCI[id].vol, voce: true };
+  for (const id in D.MELODIE) { const m = D.MELODIE[id]; for (const k of Object.values(m.note).concat(m.pelle || [])) D.SUONI[id + '.' + k] = { id, nome: m.nome, colpo: k, ruolo: m.ruolo, vol: m.vol, melodia: true }; }
+  // Una frase scritta a lettere diventa una traccia per nota, lunga quanto tutta la frase. La chiave in comune fa tacere la nota di prima.
+  function melodia(id, metro) {
+    const m = D.MELODIE[id], n = D.METRI[metro].gruppi.reduce((a, b) => a + b, 0), frase = m.frasi[metro].join(''), t = [];
+    for (const l in m.note) t.push({ s: id + '.' + m.note[l], k: id, id, p: [...frase].map((x) => x === l ? 2 : x === l.toUpperCase() ? 3 : 0), muto: false });
+    if (m.pelle) t.push({ s: id + '.' + m.pelle, k: id + '.pelle', id, p: [...m.colpi[metro][0]].map((x) => '.oxX'.indexOf(x)), muto: false });
+    if (frase.length % n) throw new Error('Frase di ' + id + ' fuori misura');
+    return t.filter((x) => x.p.some((f) => f));
+  }
   // Dagli strumenti accesi alle tracce da suonare. Più sono, più ognuno sta indietro: la somma resta pulita.
   D.tracceDi = (accesi, metro) => {
-    const t = [];
-    for (const id of accesi) { if (D.VOCI[id] || D.BORDONI[id]) continue; const f = D.FRASI[id][metro === 4 ? 0 : 1]; for (const k in f) t.push({ s: id + '.' + k, k: id + '.' + k, id, p: [...f[k]].map((x) => '.oxX'.indexOf(x)), muto: false }); }
-    const v = Math.min(1, 3 / Math.sqrt(t.length || 1));
+    const t = []; let canti = 0, note = 0;
+    for (const id of accesi) { if (D.VOCI[id] || D.BORDONI[id]) continue; if (D.MELODIE[id]) { const m = melodia(id, metro); t.push(...m); note += m.length; canti++; continue; } const f = D.FRASI[id][metro === 4 ? 0 : 1]; for (const k in f) t.push({ s: id + '.' + k, k: id + '.' + k, id, p: [...f[k]].map((x) => '.oxX'.indexOf(x)), muto: false }); }
+    const v = Math.min(1, 3 / Math.sqrt(t.length - note + canti || 1));
     t.forEach((x) => { x.v = v; });
     return t;
   };

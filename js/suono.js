@@ -58,8 +58,8 @@
 
   /* ---------- La mano ----------
      Nessuno batte due volte lo stesso colpo: forza, intonazione e tempo cambiano di pochissimo.
-     Gli strumenti intonati (marranzano, tamburi a frizione) restano fermi sulla nota. */
-  const FERMI = { marranzano: 1, putipu: 1, zambomba: 1, cupacupa: 1, cuica: 1 };
+     Gli strumenti intonati (marranzano, tamburi a frizione, guembri, oud) restano fermi sulla nota. */
+  const FERMI = { guembri: 1, oud: 1, marranzano: 1, putipu: 1, zambomba: 1, cupacupa: 1, cuica: 1 };
   const mano = (suono, forza, aTempo) => {
     const c = () => Math.random() * 2 - 1, f = FERMI[D.SUONI[suono].id];
     return { forza: 1 + c() * (forza === 3 ? .06 : .13), nota: 1 + c() * (f ? .0015 : .011), dopo: aTempo && !TV ? Math.random() * (forza === 3 ? .003 : .008) : 0 };
@@ -79,7 +79,7 @@
   /* ---------- La variazione ----------
      Ogni quattro giri, sull'ultimo battito, uno dei tamburi medi riempie i passi. Non toglie niente a quello che è scritto. */
   const RIEMPI = { 4: ['oxxX', 'x.xX', 'xxoX'], 5: ['x.xxX', 'oxxoX', 'x.oxX'], 6: ['x.xxxX', 'o.xoxX', 'xoxxoX'] };
-  const SENZA = { marranzano: 1, putipu: 1, zambomba: 1, cupacupa: 1, cuica: 1, campanacci: 1 };
+  const SENZA = { guembri: 1, oud: 1, marranzano: 1, putipu: 1, zambomba: 1, cupacupa: 1, cuica: 1, campanacci: 1 };
   function variazione(st, giro) {
     if (!D.varia || giro % 4 !== 3 || (D.staRegistrando && D.staRegistrando())) return null;
     const vivi = st.tracce.map((t, i) => i).filter((i) => { const t = st.tracce[i]; return !t.muto && t.p.some((f) => f) && !SENZA[D.SUONI[t.s].id]; });
@@ -90,7 +90,9 @@
     const segni = RIEMPI[Math.min(n, 6)], p = segni[quarta % segni.length];
     return { i: medi[quarta % medi.length], da: totale(st) - p.length, p: [...p].map((x) => '.oxX'.indexOf(x)) };
   }
-  const forzaDi = (tr, i, passo, v) => v && v.i === i && passo >= v.da ? Math.max(tr.p[passo], v.p[passo - v.da]) : tr.p[passo];
+  // Le melodie durano più di un giro: il passo si cerca nella frase intera.
+  const segno = (tr, passo, giro, n) => tr.p[(passo + n * giro) % tr.p.length] || 0;
+  const forzaDi = (tr, i, passo, v, giro, n) => { const f = segno(tr, passo, giro, n); return v && v.i === i && passo >= v.da ? Math.max(f, v.p[passo - v.da]) : f; };
 
   /* ---------- Il bordone ----------
      Le canne della zampogna: re basso, re e la, tenuti. Non è una registrazione: l'onda si calcola qui.
@@ -188,11 +190,11 @@
       if (!passo) extra = variazione(st, battuta++);
       if (passo % st.spb === 0) bordoni(st, true, t);
       st.tracce.forEach((tr, i) => {
-        const f = forzaDi(tr, i, passo, extra);
+        const f = forzaDi(tr, i, passo, extra, battuta - 1, totale(st));
         if (f && !tr.muto && salta[i] !== assoluto) colpisci(ctx, uscita.somma, tr.s, t, f, tr.v, tr.k || i, ultime, mano(tr.s, f, true));
       });
       if (!passo) { vociDelGiro(st.voci, giroN, (v, s) => { if (pronti[s] && pronti[s].b) { colpisci(ctx, uscita.somma, s, t, 3, 1, 'voce.' + v.id, ultime); if (D.suVoce) D.suVoce(v.id, Math.max(0, t - ctx.currentTime), pronti[s].b.duration); } }); giroN++; }
-      coda.push({ t, passo });
+      coda.push({ t, passo, giro: battuta - 1 });
       quando += durata(st); assoluto++; passo = (passo + 1) % totale(st);
     }
   }
@@ -258,6 +260,8 @@
       while (coda.length > 1 && coda[1].t <= t) coda.shift();
       return coda.length && coda[0].t <= t ? coda[0].passo : -1;
     },
+    // Questa traccia ha una nota proprio adesso?
+    suona: (tr) => coda.length > 0 && segno(tr, coda[0].passo, coda[0].giro, totale(D.inScena())) > 0,
     // Dove scrivere un colpo suonato a mano: il passo più vicino.
     piuVicino(traccia) {
       const st = D.inScena(), n = totale(st), d = durata(st), avanti = quando - (ctx.currentTime - (ctx.outputLatency || 0));
@@ -273,7 +277,7 @@
       const off = new OfflineAudioContext(2, Math.ceil((giri * n * d + (voci.length ? 4 : 1.5)) * sr), sr), via = catena(off, st), mem = {};
       disponi(st); (st.bordoni || []).forEach((id) => tieni(off, via.somma, id, .02, .02 + giri * n * d));
       for (let g = 0; g < giri; g++) vociDelGiro(voci, g, (v, s) => colpisci(off, via.somma, s, .02 + g * n * d, 3, 1, 'voce.' + v.id, mem));
-      for (let g = 0; g < giri; g++) { const x = variazione(st, g); for (let i = 0; i < n; i++) st.tracce.forEach((tr, k) => { const f = forzaDi(tr, k, i, x); if (f && !tr.muto) colpisci(off, via.somma, tr.s, .02 + (g * n + i) * d + ritardo(st, i), f, tr.v, tr.k || k, mem, mano(tr.s, f, true)); }); }
+      for (let g = 0; g < giri; g++) { const x = variazione(st, g); for (let i = 0; i < n; i++) st.tracce.forEach((tr, k) => { const f = forzaDi(tr, k, i, x, g, n); if (f && !tr.muto) colpisci(off, via.somma, tr.s, .02 + (g * n + i) * d + ritardo(st, i), f, tr.v, tr.k || k, mem, mano(tr.s, f, true)); }); }
       const b = await off.startRendering(), a = b.getChannelData(0), c = b.getChannelData(1), v = new DataView(new ArrayBuffer(44 + a.length * 4));
       const scrivi = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
       scrivi(0, 'RIFF'); v.setUint32(4, 36 + a.length * 4, true); scrivi(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
