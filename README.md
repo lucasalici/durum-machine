@@ -6,6 +6,8 @@ Una drum machine per smartphone con i suoni del Mediterraneo, dalla tammorra all
 
 **[Suona Durum Machine](https://lucasalici.github.io/durum-machine/)**
 
+Versione 0.90
+
 ## Come si suona
 
 Si preme il tasto rosso e parte un ritmo già pronto. Ce ne sono 18: pizzica, tammurriata, maqsum, gnawa, bulería, karşılama in nove e altri.
